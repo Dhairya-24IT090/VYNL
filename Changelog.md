@@ -4,6 +4,17 @@ All notable changes to the VYNL web client are documented in this file in revers
 
 ---
 
+## [2026-12-02 23:28]
+
+### [Category: DevOps] — Same-Origin Google OAuth Callback Proxy
+What changed:
+- Added `location /api/v1/auth/` in `nginx.conf.template` (above `location /api/`) to proxy OAuth callbacks directly to `BACKEND_URL` on the frontend origin.
+
+Why:
+- Allows Google OAuth callback cookies to be set directly on `vynl.maharsh.me` when `vynl-backend`'s `BASE_URL` is set to `https://vynl.maharsh.me`, avoiding cross-subdomain cookie loss.
+
+---
+
 ## [2026-12-02 23:02]
 
 ### [Category: DevOps] — Docker + Nginx Reverse Proxy for Coolify Deployment
