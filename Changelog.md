@@ -4,6 +4,19 @@ All notable changes to the VYNL web client are documented in this file in revers
 
 ---
 
+## [2026-12-02 23:02]
+
+### [Category: DevOps] — Docker + Nginx Reverse Proxy for Coolify Deployment
+What changed:
+- Added `Dockerfile` (multi-stage `node:22-alpine` Vite build → `nginx:alpine` runtime) and `nginx.conf.template` to serve `dist/` with SPA fallback (`try_files $uri $uri/ /index.html`).
+- Configured Nginx to proxy `/v1/` to `BACKEND_URL` (or `VITE_BACKEND_URL`) and `/api/` + `/stream/` to `STREAMING_URL` (or `VITE_STREAMING_URL`), with `proxy_buffering off` on `/stream/` for audio streaming.
+- Verified `npm run build` succeeds (`dist/` built in 872ms).
+
+Why:
+- `VYNL-FRONTEND` issues relative `/v1/*`, `/api/*`, and `/stream/*` requests (proxied by `vite.config.js` in dev); deploying as a plain static site caused Caddy/Nginx to serve `index.html` for API calls.
+
+---
+
 ## [2026-10-14 10:35]
 
 ### [Category: UI/UX] — Animated Lyrics Slide-Up Layout, Bottom Scrubber Metadata & Actions Cluster, and Circular Track Row Artwork Play Overlay

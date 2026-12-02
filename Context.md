@@ -106,3 +106,4 @@ VYNL/
 - **Lyrics Customization**: Settings stored in `localStorage` under `vynl.lyricsStyle.v1`. Custom backgrounds added to `src/assets/lyrics-backgrounds/` are picked up automatically.
 - **Icons**: Standardized on `lucide-react` (icons include `Play`, `Shuffle`, `Plus`, `ListPlus`, `Trash2`, `Heart`, `ListMusic`, `Mic2`, `Maximize2`, `Minimize2`, `Palette`).
 - **Responsive Breakpoints**: Grid auto-fill layouts adapting from mobile screens (375px) to wide monitors (1440px).
+- **Production Deployment (Coolify / Docker)**: `Dockerfile` + `nginx.conf.template` serve `dist/` on port `80` and reverse-proxy `/v1/` → `BACKEND_URL` (fallback `VITE_BACKEND_URL`) and `/api/` + `/stream/` → `STREAMING_URL` (fallback `VITE_STREAMING_URL`).
