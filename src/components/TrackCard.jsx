@@ -4,6 +4,11 @@ import { usePlayer } from "../context/PlayerContext";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../services/apiClient";
 import { AddToPlaylistModal } from "./AddToPlaylistModal";
+import {
+  ensureStoredTrackId,
+  ensureStreamableTrack,
+  getTrackKey,
+} from "../utils/trackPlayback";
 
 export const TrackCard = ({
   track,
@@ -17,30 +22,20 @@ export const TrackCard = ({
   const [isPlaylistModalOpen, setIsPlaylistModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  const trackId = track.track_id || track.id;
+  const trackId = getTrackKey(track);
+  const storedTrackId = track.track_id || track.id;
   const isCurrent =
-    currentTrack && (currentTrack.id === trackId || currentTrack.track_id === trackId);
+    currentTrack &&
+    (currentTrack.id === trackId ||
+      currentTrack.track_id === trackId ||
+      (storedTrackId && (currentTrack.id === storedTrackId || currentTrack.track_id === storedTrackId)));
 
   const coverUrl =
     track.cover_url ||
     track.artwork_url ||
     `https://api.dicebear.com/7.x/shapes/svg?seed=${trackId}`;
 
-  // Helper to resolve stream link if missing
-  const ensureStreamable = async () => {
-    if (track.audio_url) return track;
-    const res = await api.get(`/api/v1/tracks/${trackId}/stream-link`);
-    return {
-      id: trackId,
-      track_id: trackId,
-      title: track.title,
-      artist: track.artist,
-      duration_seconds:
-        track.duration_seconds || Math.round((track.duration_ms || 0) / 1000),
-      audio_url: res.stream_url,
-      cover_url: coverUrl,
-    };
-  };
+  const ensureStreamable = () => ensureStreamableTrack(track);
 
   const handlePlay = async (e) => {
     if (e) e.stopPropagation();
@@ -70,11 +65,12 @@ export const TrackCard = ({
     const nextState = !isLiked;
     setIsLiked(nextState);
     try {
+      const resolvedId = await ensureStoredTrackId(track);
       if (nextState) {
-        await api.post("/v1/library/tracks", { track_id: trackId });
+        await api.post("/v1/library/tracks", { track_id: resolvedId });
       } else {
-        await api.delete(`/v1/library/tracks/${trackId}`);
-        if (onRemoveFromLibrary) onRemoveFromLibrary(trackId);
+        await api.delete(`/v1/library/tracks/${resolvedId}`);
+        if (onRemoveFromLibrary) onRemoveFromLibrary(resolvedId);
       }
     } catch {
       setIsLiked(!nextState);
@@ -85,7 +81,8 @@ export const TrackCard = ({
     if (e) e.stopPropagation();
     setIsLoading(true);
     try {
-      const res = await api.get(`/v1/recommendations/radio/${trackId}`);
+      const resolvedId = await ensureStoredTrackId(track);
+      const res = await api.get(`/v1/recommendations/radio/${resolvedId}`);
       if (res.recommendations && res.recommendations.length > 0) {
         const playableSeed = await ensureStreamable();
         playTrack(playableSeed, [
@@ -267,12 +264,11 @@ export const TrackCard = ({
   return (
     <>
       <div
-        className="glass-card"
+        className="glass-card track-card-standard"
         data-testid={`track-card-${trackId}`}
         style={{
           display: "flex",
           flexDirection: "column",
-          borderRadius: "var(--radius-card)",
           overflow: "hidden",
           transition: "transform var(--duration-fast), border-color var(--duration-fast)",
           position: "relative",
@@ -285,11 +281,13 @@ export const TrackCard = ({
         }}
       >
         <div
+          onClick={handlePlay}
           style={{
             position: "relative",
             width: "100%",
             aspectRatio: "1 / 1",
             backgroundColor: "rgba(0, 0, 0, 0.3)",
+            cursor: "pointer",
           }}
         >
           <img
@@ -343,8 +341,8 @@ export const TrackCard = ({
         </div>
 
         <div
+          className="track-card-body"
           style={{
-            padding: "16px",
             display: "flex",
             flexDirection: "column",
             gap: "4px",
@@ -373,6 +371,20 @@ export const TrackCard = ({
           >
             {track.artist}
           </div>
+          {track.recommendation_reason && (
+            <div
+              style={{
+                fontSize: "11px",
+                color: "var(--color-text-subtle)",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+                marginTop: "2px",
+              }}
+            >
+              {track.recommendation_reason}
+            </div>
+          )}
 
           <div
             style={{

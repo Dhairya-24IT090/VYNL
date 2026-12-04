@@ -358,11 +358,9 @@ export const LyricsPanel = ({ isOpen, onClose, overrideTrack = null }) => {
                     handleLineClick(line.time);
                   }
                 }}
+                className={`lyrics-fullscreen-line ${isActive ? 'is-active' : ''}`}
                 style={{
                   fontFamily: currentFont.fallback,
-                  fontSize: isActive ? '36px' : '26px',
-                  fontWeight: isActive ? 700 : 500,
-                  lineHeight: 1.45,
                   color: isActive ? style.color : '#FFFFFF',
                   opacity: isActive ? 1 : 0.4,
                   transform: isActive ? 'scale(1.02)' : 'scale(1)',

@@ -8,6 +8,7 @@ export const Navigation = () => {
   const { user, isAuthenticated, logout } = useAuth();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const profileRef = useRef(null);
+  const mobileProfileRef = useRef(null);
 
   const navItems = [
     { path: "/", label: "Home", icon: Home, testId: "nav-link-discover" },
@@ -24,9 +25,13 @@ export const Navigation = () => {
       }
     };
     const handleClickOutside = (e) => {
-      if (profileRef.current && !profileRef.current.contains(e.target)) {
-        setIsProfileOpen(false);
+      if (
+        profileRef.current?.contains(e.target) ||
+        mobileProfileRef.current?.contains(e.target)
+      ) {
+        return;
       }
+      setIsProfileOpen(false);
     };
     if (isProfileOpen) {
       document.addEventListener("keydown", handleKeyDown);
@@ -37,6 +42,95 @@ export const Navigation = () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [isProfileOpen]);
+
+  const renderProfileMenu = (positionStyle) =>
+    isProfileOpen ? (
+      <div
+        className="glass-panel"
+        role="dialog"
+        aria-label="User Account Menu"
+        style={{
+          position: "absolute",
+          width: "210px",
+          padding: "16px",
+          borderRadius: "var(--radius-card)",
+          backgroundColor: "rgba(18, 18, 22, 0.98)",
+          boxShadow: "var(--shadow-floating)",
+          border: "1px solid rgba(255, 255, 255, 0.18)",
+          zIndex: 110,
+          display: "flex",
+          flexDirection: "column",
+          gap: "12px",
+          ...positionStyle,
+        }}
+      >
+        {isAuthenticated && user ? (
+          <>
+            <div>
+              <div
+                style={{
+                  fontSize: "14px",
+                  fontWeight: 600,
+                  color: "#FFFFFF",
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
+              >
+                {user.username}
+              </div>
+              <div
+                style={{
+                  fontSize: "11px",
+                  color: "var(--color-success)",
+                  marginTop: "2px",
+                }}
+              >
+                ● Session Active
+              </div>
+            </div>
+            <button
+              onClick={() => {
+                setIsProfileOpen(false);
+                logout();
+              }}
+              className="btn-glass"
+              style={{
+                width: "100%",
+                justifyContent: "center",
+                padding: "8px 12px",
+                fontSize: "13px",
+                color: "var(--color-danger)",
+                borderColor: "var(--color-danger-glass)",
+                minHeight: "38px",
+              }}
+            >
+              <LogOut size={14} /> Sign Out
+            </button>
+          </>
+        ) : (
+          <>
+            <div style={{ fontSize: "13px", color: "var(--color-text-secondary)" }}>
+              Sign in to personalize your listening.
+            </div>
+            <Link
+              to="/sign-in"
+              onClick={() => setIsProfileOpen(false)}
+              className="btn-primary"
+              style={{
+                textDecoration: "none",
+                width: "100%",
+                fontSize: "13px",
+                padding: "8px 14px",
+                minHeight: "38px",
+              }}
+            >
+              <LogIn size={15} /> Sign In
+            </Link>
+          </>
+        )}
+      </div>
+    ) : null;
 
   return (
     <>
@@ -187,163 +281,9 @@ export const Navigation = () => {
           </button>
 
           {/* Profile Flyout Popover */}
-          {isProfileOpen && (
-            <div
-              className="glass-panel"
-              role="dialog"
-              aria-label="User Account Menu"
-              style={{
-                position: "absolute",
-                left: "64px",
-                bottom: 0,
-                width: "210px",
-                padding: "16px",
-                borderRadius: "var(--radius-card)",
-                backgroundColor: "rgba(18, 18, 22, 0.98)",
-                boxShadow: "var(--shadow-floating)",
-                border: "1px solid rgba(255, 255, 255, 0.18)",
-                zIndex: 100,
-                display: "flex",
-                flexDirection: "column",
-                gap: "12px",
-              }}
-            >
-              {isAuthenticated && user ? (
-                <>
-                  <div>
-                    <div
-                      style={{
-                        fontSize: "14px",
-                        fontWeight: 600,
-                        color: "#FFFFFF",
-                        whiteSpace: "nowrap",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                      }}
-                    >
-                      {user.username}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: "11px",
-                        color: "var(--color-success)",
-                        marginTop: "2px",
-                      }}
-                    >
-                      ● Session Active
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => {
-                      setIsProfileOpen(false);
-                      logout();
-                    }}
-                    className="btn-glass"
-                    style={{
-                      width: "100%",
-                      justifyContent: "center",
-                      padding: "8px 12px",
-                      fontSize: "13px",
-                      color: "var(--color-danger)",
-                      borderColor: "var(--color-danger-glass)",
-                      minHeight: "38px",
-                    }}
-                  >
-                    <LogOut size={14} /> Sign Out
-                  </button>
-                </>
-              ) : (
-                <>
-                  <div style={{ fontSize: "13px", color: "var(--color-text-secondary)" }}>
-                    Sign in to personalize your listening.
-                  </div>
-                  <Link
-                    to="/sign-in"
-                    onClick={() => setIsProfileOpen(false)}
-                    className="btn-primary"
-                    style={{
-                      textDecoration: "none",
-                      width: "100%",
-                      fontSize: "13px",
-                      padding: "8px 14px",
-                      minHeight: "38px",
-                    }}
-                  >
-                    <LogIn size={15} /> Sign In
-                  </Link>
-                </>
-              )}
-            </div>
-          )}
+          {renderProfileMenu({ left: "64px", bottom: 0 })}
         </div>
       </aside>
-
-      {/* 3. Top Floating Glass Pill Navigation (>=768px) */}
-      <header
-        className="top-pill-nav-container"
-        style={{
-          position: "fixed",
-          top: "20px",
-          left: "120px",
-          right: "clamp(380px, 30vw, 460px)",
-          display: "flex",
-          justifyContent: "center",
-          zIndex: 55,
-          pointerEvents: "none",
-        }}
-      >
-        <nav
-          className="glass-pill-nav"
-          aria-label="Section Navigation"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            padding: "8px 10px",
-            gap: "8px",
-            borderRadius: "var(--radius-pill-nav)",
-            backgroundColor: "var(--color-glass-frosted)",
-            backdropFilter: "var(--backdrop-blur-pill)",
-            WebkitBackdropFilter: "var(--backdrop-blur-pill)",
-            border: "1px solid var(--color-border)",
-            boxShadow: "0 12px 32px rgba(0, 0, 0, 0.4)",
-            pointerEvents: "auto",
-            maxWidth: "680px",
-            overflowX: "auto",
-          }}
-        >
-          {navItems.map((item) => {
-            const isActive =
-              item.path === "/"
-                ? location.pathname === "/"
-                : location.pathname.startsWith(item.path);
-
-            return (
-              <Link
-                key={item.path}
-                to={item.path}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  padding: "10px 24px",
-                  borderRadius: "var(--radius-chip)",
-                  backgroundColor: isActive
-                    ? "var(--color-glass-chip)"
-                    : "transparent",
-                  color: isActive ? "#FFFFFF" : "rgba(255, 255, 255, 0.65)",
-                  textDecoration: "none",
-                  fontSize: "15px",
-                  fontWeight: 600,
-                  transition: "all var(--duration-fast) var(--ease-smooth)",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-      </header>
 
       {/* 4. Mobile Bottom Navigation Tab Bar (<768px) */}
       <nav
@@ -405,29 +345,34 @@ export const Navigation = () => {
         })}
 
         {/* Mobile Profile Trigger */}
-        <button
-          onClick={() => setIsProfileOpen((prev) => !prev)}
-          aria-label="User Profile"
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            width: "48px",
-            height: "44px",
-            borderRadius: "16px",
-            background: "transparent",
-            border: "none",
-            color: "rgba(255, 255, 255, 0.7)",
-            fontSize: "10px",
-            fontWeight: 600,
-            gap: "2px",
-            cursor: "pointer",
-          }}
-        >
-          <User size={18} />
-          <span>Profile</span>
-        </button>
+        <div style={{ position: "relative" }} ref={mobileProfileRef}>
+          <button
+            onClick={() => setIsProfileOpen((prev) => !prev)}
+            aria-label="User Profile"
+            aria-haspopup="true"
+            aria-expanded={isProfileOpen}
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              width: "48px",
+              height: "44px",
+              borderRadius: "16px",
+              background: isProfileOpen ? "rgba(255, 255, 255, 0.1)" : "transparent",
+              border: "none",
+              color: isProfileOpen ? "#FFFFFF" : "rgba(255, 255, 255, 0.7)",
+              fontSize: "10px",
+              fontWeight: 600,
+              gap: "2px",
+              cursor: "pointer",
+            }}
+          >
+            <User size={18} />
+            <span>Profile</span>
+          </button>
+          {renderProfileMenu({ right: 0, bottom: "64px" })}
+        </div>
       </nav>
     </>
   );

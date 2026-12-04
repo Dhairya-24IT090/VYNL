@@ -4,6 +4,11 @@ import { usePlayer } from "../context/PlayerContext";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../services/apiClient";
 import { AddToPlaylistModal } from "./AddToPlaylistModal";
+import {
+  ensureStoredTrackId,
+  ensureStreamableTrack,
+  getTrackKey,
+} from "../utils/trackPlayback";
 
 export const TrackRow = ({
   track,
@@ -20,9 +25,13 @@ export const TrackRow = ({
   const [isLoading, setIsLoading] = useState(false);
   const menuRef = useRef(null);
 
-  const trackId = track.track_id || track.id;
+  const trackId = getTrackKey(track);
+  const storedTrackId = track.track_id || track.id;
   const isCurrent =
-    currentTrack && (currentTrack.id === trackId || currentTrack.track_id === trackId);
+    currentTrack &&
+    (currentTrack.id === trackId ||
+      currentTrack.track_id === trackId ||
+      (storedTrackId && (currentTrack.id === storedTrackId || currentTrack.track_id === storedTrackId)));
 
   // Close menu on click outside or Escape
   useEffect(() => {
@@ -46,20 +55,7 @@ export const TrackRow = ({
     };
   }, [isMenuOpen]);
 
-  const ensureStreamable = async () => {
-    if (track.audio_url) return track;
-    const res = await api.get(`/api/v1/tracks/${trackId}/stream-link`);
-    return {
-      id: trackId,
-      track_id: trackId,
-      title: track.title,
-      artist: track.artist,
-      duration_seconds:
-        track.duration_seconds || Math.round((track.duration_ms || 0) / 1000),
-      audio_url: res.stream_url,
-      cover_url: track.cover_url || track.artwork_url,
-    };
-  };
+  const ensureStreamable = () => ensureStreamableTrack(track);
 
   const handlePlay = async (e) => {
     if (e) e.stopPropagation();
@@ -90,11 +86,12 @@ export const TrackRow = ({
     const nextState = !isLiked;
     setIsLiked(nextState);
     try {
+      const resolvedId = await ensureStoredTrackId(track);
       if (nextState) {
-        await api.post("/v1/library/tracks", { track_id: trackId });
+        await api.post("/v1/library/tracks", { track_id: resolvedId });
       } else {
-        await api.delete(`/v1/library/tracks/${trackId}`);
-        if (onRemoveFromLibrary) onRemoveFromLibrary(trackId);
+        await api.delete(`/v1/library/tracks/${resolvedId}`);
+        if (onRemoveFromLibrary) onRemoveFromLibrary(resolvedId);
       }
     } catch {
       setIsLiked(!nextState);
@@ -106,7 +103,8 @@ export const TrackRow = ({
     setIsMenuOpen(false);
     setIsLoading(true);
     try {
-      const res = await api.get(`/v1/recommendations/radio/${trackId}`);
+      const resolvedId = await ensureStoredTrackId(track);
+      const res = await api.get(`/v1/recommendations/radio/${resolvedId}`);
       if (res.recommendations && res.recommendations.length > 0) {
         const playableSeed = await ensureStreamable();
         playTrack(playableSeed, [

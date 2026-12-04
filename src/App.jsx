@@ -56,6 +56,8 @@ export const AppContent = () => {
         onToggleQueue={() => setIsQueueOpen((prev) => !prev)}
         isQueueOpen={isQueueOpen}
         onToggleLyrics={() => setIsLyricsOpen((prev) => !prev)}
+        onOpenLyrics={() => setIsLyricsOpen(true)}
+        onCloseLyrics={() => setIsLyricsOpen(false)}
         isLyricsOpen={isLyricsOpen}
         onOpenFullscreenLyrics={() => setIsLyricsFullscreen(true)}
       />

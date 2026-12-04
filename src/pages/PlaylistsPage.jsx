@@ -109,7 +109,7 @@ export const PlaylistsPage = () => {
 
   return (
     <div data-testid="page-playlists" style={{ display: "flex", flexDirection: "column", gap: "28px" }}>
-      <header style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+      <header style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "14px" }}>
         <div>
           <h1
             className="font-display"
@@ -161,7 +161,7 @@ export const PlaylistsPage = () => {
         <form
           onSubmit={handleCreate}
           className="glass-panel"
-          style={{ padding: "20px", display: "flex", gap: "12px", alignItems: "center" }}
+          style={{ padding: "20px", display: "flex", gap: "12px", alignItems: "center", flexWrap: "wrap" }}
         >
           <input
             type="text"

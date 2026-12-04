@@ -24,11 +24,20 @@ import { getBackgroundById } from "../config/lyricsBackgrounds";
 import { findActiveLineIndex } from "../utils/lrc";
 import { LyricsCustomizer } from "./LyricsCustomizer";
 
+const COMPACT_VIEWPORT_QUERY = "(max-width: 1279px)";
+
+const getIsCompactViewport = () => {
+  if (typeof window === "undefined") return false;
+  return window.innerWidth < 1280;
+};
+
 export const NowPlayingBar = ({
   onToggleQueue,
   isQueueOpen,
   onToggleLyrics,
-  isLyricsOpen,
+  onOpenLyrics,
+  onCloseLyrics,
+  isLyricsOpen: isLyricsOpenProp,
   onOpenFullscreenLyrics,
 }) => {
   const {
@@ -48,9 +57,31 @@ export const NowPlayingBar = ({
 
   const [isOptionsOpen, setIsOptionsOpen] = useState(false);
   const [isMobileExpanded, setIsMobileExpanded] = useState(false);
+  const [isCompactViewport, setIsCompactViewport] = useState(getIsCompactViewport);
+  const [localLyricsOpen, setLocalLyricsOpen] = useState(false);
   const [isCustomizerOpen, setIsCustomizerOpen] = useState(false);
   const [userScrolledAway, setUserScrolledAway] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
+
+  const isControlledLyrics = isLyricsOpenProp !== undefined;
+  const isLyricsOpen = isControlledLyrics ? isLyricsOpenProp : localLyricsOpen;
+  const showInlineLyrics = isLyricsOpen && (!isCompactViewport || isMobileExpanded);
+
+  const setLyricsOpen = useCallback(
+    (next) => {
+      if (next) {
+        if (onOpenLyrics) onOpenLyrics();
+        else if (!isLyricsOpen && onToggleLyrics) onToggleLyrics();
+      } else {
+        if (onCloseLyrics) onCloseLyrics();
+        else if (isLyricsOpen && onToggleLyrics) onToggleLyrics();
+      }
+      if (!isControlledLyrics) {
+        setLocalLyricsOpen(next);
+      }
+    },
+    [isControlledLyrics, isLyricsOpen, onOpenLyrics, onCloseLyrics, onToggleLyrics]
+  );
 
   const optionsRef = useRef(null);
   const lyricsContainerRef = useRef(null);
@@ -80,16 +111,36 @@ export const NowPlayingBar = ({
     return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
   };
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const syncViewport = () => setIsCompactViewport(getIsCompactViewport());
+    const mediaQuery = window.matchMedia?.(COMPACT_VIEWPORT_QUERY);
+    syncViewport();
+    window.addEventListener("resize", syncViewport);
+    mediaQuery?.addEventListener?.("change", syncViewport);
+    return () => {
+      window.removeEventListener("resize", syncViewport);
+      mediaQuery?.removeEventListener?.("change", syncViewport);
+    };
+  }, []);
+
+  // Ensure inline lyrics never remain open in collapsed compact viewports
+  useEffect(() => {
+    if (isCompactViewport && !isMobileExpanded && isLyricsOpen) {
+      setLyricsOpen(false);
+    }
+  }, [isCompactViewport, isMobileExpanded, isLyricsOpen, setLyricsOpen]);
+
   // Ensure fonts loaded when lyrics active
   useEffect(() => {
-    if (isLyricsOpen) {
+    if (showInlineLyrics) {
       ensureGoogleFontsLoaded();
     }
-  }, [isLyricsOpen]);
+  }, [showInlineLyrics]);
 
   // High-performance time tracking with requestAnimationFrame for inline lyrics
   useEffect(() => {
-    if (!isLyricsOpen || syncedLines.length === 0) {
+    if (!showInlineLyrics || syncedLines.length === 0) {
       setActiveIndex(-1);
       return;
     }
@@ -105,7 +156,7 @@ export const NowPlayingBar = ({
 
     animationFrameId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(animationFrameId);
-  }, [isLyricsOpen, syncedLines, getAudioCurrentTime, progress]);
+  }, [showInlineLyrics, syncedLines, getAudioCurrentTime, progress]);
 
   // Smooth autoscroll to active line
   const scrollToActiveLine = useCallback(() => {
@@ -122,10 +173,10 @@ export const NowPlayingBar = ({
   }, []);
 
   useEffect(() => {
-    if (isLyricsOpen && !userScrolledAway && activeIndex >= 0) {
+    if (showInlineLyrics && !userScrolledAway && activeIndex >= 0) {
       scrollToActiveLine();
     }
-  }, [isLyricsOpen, activeIndex, userScrolledAway, scrollToActiveLine]);
+  }, [showInlineLyrics, activeIndex, userScrolledAway, scrollToActiveLine]);
 
   const handleLyricsScroll = () => {
     if (isProgrammaticScrollRef.current) return;
@@ -146,6 +197,35 @@ export const NowPlayingBar = ({
   const handleLineClick = (lineTime) => {
     if (isEstimated || status !== "synced") return;
     seek(lineTime);
+  };
+
+  const handleExpandCompactPlayer = () => {
+    if (isCompactViewport && !isMobileExpanded) {
+      setIsMobileExpanded(true);
+    }
+  };
+
+  const handleCollapseMobile = () => {
+    setIsMobileExpanded(false);
+    setIsCustomizerOpen(false);
+    setIsOptionsOpen(false);
+    if (isLyricsOpen) {
+      setLyricsOpen(false);
+    }
+  };
+
+  const handleLyricsButtonClick = (e) => {
+    if (e) e.stopPropagation();
+    if (isCompactViewport && !isMobileExpanded) {
+      setIsMobileExpanded(true);
+      setLyricsOpen(true);
+      return;
+    }
+    if (isControlledLyrics && onToggleLyrics) {
+      onToggleLyrics();
+    } else {
+      setLyricsOpen(!isLyricsOpen);
+    }
   };
 
   // Close options menu on Escape or outside click
@@ -188,10 +268,62 @@ export const NowPlayingBar = ({
       ? `0 0 ${style.glow * 0.2}px ${style.color}, 0 0 ${style.glow * 0.5}px ${style.color}, 0 2px 4px rgba(0, 0, 0, 0.9)`
       : "0 2px 4px rgba(0, 0, 0, 0.9)";
 
+  const renderVolumePopover = (positionStyle) =>
+    isOptionsOpen ? (
+      <div
+        role="menu"
+        aria-label="Playback controls and volume"
+        className="glass-panel"
+        style={{
+          position: "absolute",
+          right: 0,
+          zIndex: 120,
+          width: "220px",
+          padding: "16px",
+          borderRadius: "var(--radius-md)",
+          backgroundColor: "rgba(20, 20, 26, 0.98)",
+          boxShadow: "var(--shadow-floating)",
+          display: "flex",
+          flexDirection: "column",
+          gap: "12px",
+          ...positionStyle,
+        }}
+      >
+        <div style={{ fontSize: "13px", fontWeight: 600, color: "#FFFFFF" }}>
+          Volume Control
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <button
+            onClick={() => setVolume(volume > 0 ? 0 : 0.8)}
+            aria-label={volume === 0 ? "Unmute" : "Mute"}
+            style={{
+              background: "transparent",
+              border: "none",
+              color: "var(--color-text-secondary)",
+              cursor: "pointer",
+              padding: "4px",
+            }}
+          >
+            {volume === 0 ? <VolumeX size={18} /> : <Volume2 size={18} />}
+          </button>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.01}
+            value={volume}
+            onChange={(e) => setVolume(parseFloat(e.target.value))}
+            aria-label="Volume Slider"
+            style={{ flex: 1, accentColor: "#FFFFFF", cursor: "pointer" }}
+          />
+        </div>
+      </div>
+    ) : null;
+
   return (
     <footer
       className={`now-playing-root ${isMobileExpanded ? "is-mobile-expanded" : ""} ${
-        isLyricsOpen ? "lyrics-mode-active" : ""
+        showInlineLyrics ? "lyrics-mode-active" : ""
       }`}
       data-testid="now-playing-panel"
       aria-label="Now Playing Audio Player"
@@ -199,8 +331,9 @@ export const NowPlayingBar = ({
       {/* Mobile Expand / Collapse Bar Handle */}
       {isMobileExpanded && (
         <button
-          onClick={() => setIsMobileExpanded(false)}
+          onClick={handleCollapseMobile}
           aria-label="Collapse Now Playing Panel"
+          data-testid="collapse-mobile-player-btn"
           className="mobile-collapse-handle-btn"
         >
           <ChevronDown size={24} />
@@ -208,7 +341,7 @@ export const NowPlayingBar = ({
       )}
 
       {/* 1. Desktop & Mobile Expanded: Notched Cutout Top Action Cradle (when lyrics closed) */}
-      {!isLyricsOpen && (
+      {!showInlineLyrics && (
         <div className="player-top-notch-cradle">
           <div className="player-notch-btn-cluster">
             <button
@@ -235,71 +368,17 @@ export const NowPlayingBar = ({
                 <MoreHorizontal size={18} />
               </button>
 
-              {/* Volume Popover Menu (Amendment 4) */}
-              {isOptionsOpen && (
-                <div
-                  role="menu"
-                  aria-label="Playback controls and volume"
-                  className="glass-panel"
-                  style={{
-                    position: "absolute",
-                    right: 0,
-                    top: "54px",
-                    zIndex: 120,
-                    width: "220px",
-                    padding: "16px",
-                    borderRadius: "var(--radius-md)",
-                    backgroundColor: "rgba(20, 20, 26, 0.98)",
-                    boxShadow: "var(--shadow-floating)",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "12px",
-                  }}
-                >
-                  <div style={{ fontSize: "13px", fontWeight: 600, color: "#FFFFFF" }}>
-                    Volume Control
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                    <button
-                      onClick={() => setVolume(volume > 0 ? 0 : 0.8)}
-                      aria-label={volume === 0 ? "Unmute" : "Mute"}
-                      style={{
-                        background: "transparent",
-                        border: "none",
-                        color: "var(--color-text-secondary)",
-                        cursor: "pointer",
-                        padding: "4px",
-                      }}
-                    >
-                      {volume === 0 ? <VolumeX size={18} /> : <Volume2 size={18} />}
-                    </button>
-                    <input
-                      type="range"
-                      min={0}
-                      max={1}
-                      step={0.01}
-                      value={volume}
-                      onChange={(e) => setVolume(parseFloat(e.target.value))}
-                      aria-label="Volume Slider"
-                      style={{ flex: 1, accentColor: "#FFFFFF", cursor: "pointer" }}
-                    />
-                  </div>
-                </div>
-              )}
+              {renderVolumePopover({ top: "54px" })}
             </div>
           </div>
         </div>
       )}
 
-      {/* 2. Cover Image Banner: full-bleed by default, hidden when isLyricsOpen */}
+      {/* 2. Cover Image Banner: full-bleed by default, hidden when showInlineLyrics */}
       <div
-        className={`player-cover-wrap ${isLyricsOpen ? "lyrics-mode-hidden" : ""}`}
+        className={`player-cover-wrap ${showInlineLyrics ? "lyrics-mode-hidden" : ""}`}
         data-testid="now-playing-cover"
-        onClick={() => {
-          if (window.innerWidth < 1280 && !isMobileExpanded) {
-            setIsMobileExpanded(true);
-          }
-        }}
+        onClick={handleExpandCompactPlayer}
       >
         {coverUrl ? (
           <img
@@ -316,7 +395,7 @@ export const NowPlayingBar = ({
       </div>
 
       {/* 2.5. Inline Lyrics Display (Rendered below the top artwork header) */}
-      {isLyricsOpen && (
+      {showInlineLyrics && (
         <div
           ref={lyricsContainerRef}
           onScroll={handleLyricsScroll}
@@ -433,19 +512,15 @@ export const NowPlayingBar = ({
       {/* 3. Bottom Controls Panel */}
       <div className="player-bottom-controls-surface">
         {/* Optional "New release" Badge */}
-        {isNewRelease && !isLyricsOpen && (
+        {isNewRelease && !showInlineLyrics && (
           <div className="player-new-release-tag">New release</div>
         )}
 
         {/* Metadata Stack (Visible when not in lyrics mode, or compact in lyrics mode) */}
-        {!isLyricsOpen && (
+        {!showInlineLyrics && (
           <div
             className="player-metadata-container"
-            onClick={() => {
-              if (window.innerWidth < 1280 && !isMobileExpanded) {
-                setIsMobileExpanded(true);
-              }
-            }}
+            onClick={handleExpandCompactPlayer}
           >
             <div className="player-title-text" data-testid="now-playing-title">
               {title}
@@ -463,7 +538,7 @@ export const NowPlayingBar = ({
         )}
 
         {/* In lyrics mode: Song title & artist on left, Action cluster on right directly above the scrubber */}
-        {isLyricsOpen && (
+        {showInlineLyrics && (
           <div className="player-lyrics-bottom-meta-row">
             <div className="player-lyrics-track-info">
               <div className="player-lyrics-meta-title" data-testid="now-playing-title">
@@ -518,56 +593,7 @@ export const NowPlayingBar = ({
                   <MoreHorizontal size={16} />
                 </button>
 
-                {isOptionsOpen && (
-                  <div
-                    role="menu"
-                    aria-label="Playback controls and volume"
-                    className="glass-panel"
-                    style={{
-                      position: "absolute",
-                      right: 0,
-                      bottom: "44px",
-                      zIndex: 120,
-                      width: "220px",
-                      padding: "16px",
-                      borderRadius: "var(--radius-md)",
-                      backgroundColor: "rgba(20, 20, 26, 0.98)",
-                      boxShadow: "var(--shadow-floating)",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "12px",
-                    }}
-                  >
-                    <div style={{ fontSize: "13px", fontWeight: 600, color: "#FFFFFF" }}>
-                      Volume Control
-                    </div>
-                    <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                      <button
-                        onClick={() => setVolume(volume > 0 ? 0 : 0.8)}
-                        aria-label={volume === 0 ? "Unmute" : "Mute"}
-                        style={{
-                          background: "transparent",
-                          border: "none",
-                          color: "var(--color-text-secondary)",
-                          cursor: "pointer",
-                          padding: "4px",
-                        }}
-                      >
-                        {volume === 0 ? <VolumeX size={18} /> : <Volume2 size={18} />}
-                      </button>
-                      <input
-                        type="range"
-                        min={0}
-                        max={1}
-                        step={0.01}
-                        value={volume}
-                        onChange={(e) => setVolume(parseFloat(e.target.value))}
-                        aria-label="Volume Slider"
-                        style={{ flex: 1, accentColor: "#FFFFFF", cursor: "pointer" }}
-                      />
-                    </div>
-                  </div>
-                )}
+                {renderVolumePopover({ bottom: "44px" })}
               </div>
             </div>
           </div>
@@ -672,13 +698,13 @@ export const NowPlayingBar = ({
 
           {/* Right Slot: Lyrics Panel Toggle */}
           <button
-            onClick={onToggleLyrics}
+            onClick={handleLyricsButtonClick}
             data-testid="lyrics-toggle-btn"
-            aria-label="Toggle Lyrics Panel"
-            className={`btn-circle player-aux-btn ${isLyricsOpen ? "active" : ""}`}
+            aria-label={showInlineLyrics ? "Hide Lyrics" : "Show Lyrics"}
+            className={`btn-circle player-aux-btn player-lyrics-toggle-btn ${showInlineLyrics ? "active" : ""}`}
             style={{
-              backgroundColor: isLyricsOpen ? "rgba(255, 255, 255, 0.2)" : "transparent",
-              color: isLyricsOpen ? "#FFFFFF" : "var(--color-text-secondary)",
+              backgroundColor: showInlineLyrics ? "rgba(255, 255, 255, 0.2)" : "transparent",
+              color: showInlineLyrics ? "#FFFFFF" : "var(--color-text-secondary)",
             }}
           >
             <Mic2 size={20} />

@@ -307,21 +307,18 @@ export const SearchUI = ({ onSearchQuery }) => {
                 className="track-row"
                 style={{
                   opacity: isTrackLoading ? 0.6 : 1,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  height: "84px",
-                  padding: "0 20px",
                 }}
               >
                 <div
+                  className="search-result-meta"
                   style={{
                     display: "flex",
                     alignItems: "center",
-                    gap: "16px",
+                    gap: "12px",
                     flex: 1,
+                    minWidth: 0,
                     overflow: "hidden",
-                    paddingRight: "16px",
+                    paddingRight: "12px",
                   }}
                 >
                   <img
@@ -333,17 +330,18 @@ export const SearchUI = ({ onSearchQuery }) => {
                     className="track-artwork-circle"
                     loading="lazy"
                   />
-                  <div style={{ overflow: "hidden", flex: 1 }}>
+                  <div style={{ overflow: "hidden", flex: 1, minWidth: 0 }}>
                     <div className="track-row-title">{result.title}</div>
                     <div className="track-row-artist">{result.artist}</div>
                   </div>
                 </div>
 
                 <div
+                  className="search-result-actions"
                   style={{
                     display: "flex",
                     alignItems: "center",
-                    gap: "12px",
+                    gap: "10px",
                     flexShrink: 0,
                   }}
                 >

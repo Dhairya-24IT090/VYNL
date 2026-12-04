@@ -43,8 +43,8 @@ export const LyricsCustomizer = ({
       style={{
         position: 'absolute',
         top: '64px',
-        right: '16px',
-        width: '340px',
+        right: '12px',
+        width: 'min(340px, calc(100vw - 24px))',
         maxHeight: 'calc(100% - 80px)',
         zIndex: 120,
         display: 'flex',
