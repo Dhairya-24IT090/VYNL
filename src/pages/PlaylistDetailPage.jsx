@@ -313,7 +313,7 @@ export const PlaylistDetailPage = () => {
   const slidingWindow = candidatePool.slice(0, 5);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "28px" }}>
+    <div className="playlist-listening-page" style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
       <Link
         to="/playlists"
         style={{
@@ -436,7 +436,7 @@ export const PlaylistDetailPage = () => {
       {isAddSongsOpen && (
         <section
           data-testid="add-songs-panel"
-          className="glass-panel"
+          className="glass-panel playlist-listening-surface"
           style={{
             padding: "20px",
             display: "flex",
@@ -616,7 +616,7 @@ export const PlaylistDetailPage = () => {
         </div>
       ) : (
         <div
-          className="glass-panel"
+          className="glass-panel playlist-listening-surface"
           style={{
             padding: "20px 24px",
             borderRadius: "var(--radius-panel)",
@@ -741,7 +741,7 @@ export const PlaylistDetailPage = () => {
       {/* 5-Song Sliding Window at Bottom of Playlist */}
       <section
         data-testid="recommended-sliding-window-section"
-        className="glass-panel"
+        className="glass-panel playlist-listening-surface"
         style={{
           padding: "24px 28px",
           marginTop: "16px",
@@ -862,6 +862,7 @@ export const PlaylistDetailPage = () => {
                   >
                     <button
                       onClick={() => handlePlayTrack(item)}
+                      aria-label={`Play ${item.title}`}
                       title="Preview track"
                       style={{
                         background: "transparent",
