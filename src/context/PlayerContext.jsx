@@ -112,6 +112,11 @@ export const PlayerProvider = ({ children }) => {
     }
 
     setCurrentTrack(resolvedTrack);
+    if (resolvedTrack.id) {
+      api.get(`/v1/library/likes/check/${resolvedTrack.id}`)
+        .then(({ liked }) => setCurrentTrack((current) => current?.id === resolvedTrack.id ? { ...current, is_liked: liked } : current))
+        .catch(() => {});
+    }
     if (newQueue) {
       setQueue(newQueue);
     } else if (!queue.some((t) => (t.id || t.track_id) === resolvedTrack.id)) {
@@ -222,41 +227,17 @@ export const PlayerProvider = ({ children }) => {
     });
   };
 
-  const toggleLike = (trackId) => {
-    const nextLiked = currentTrack && currentTrack.id === trackId ? !currentTrack.is_liked : true;
-
-    if (currentTrack && currentTrack.id === trackId) {
-      const updated = {
-        ...currentTrack,
-        is_liked: nextLiked,
-        likes_count:
-          (currentTrack.likes_count || 0) + (nextLiked ? 1 : -1),
-      };
-      setCurrentTrack(updated);
+  const toggleLike = async (trackId) => {
+    if (!trackId || currentTrack?.id !== trackId) return;
+    const nextLiked = !currentTrack.is_liked;
+    setCurrentTrack((current) => current?.id === trackId ? { ...current, is_liked: nextLiked } : current);
+    try {
+      if (nextLiked) await api.post("/v1/library/likes", { track_id: trackId });
+      else await api.delete(`/v1/library/likes/${trackId}`);
+      eventBuffer.push({ event_type: nextLiked ? "like" : "unlike", track_id: trackId });
+    } catch {
+      setCurrentTrack((current) => current?.id === trackId ? { ...current, is_liked: !nextLiked } : current);
     }
-
-    setQueue((prev) =>
-      prev.map((t) =>
-        t.id === trackId
-          ? {
-              ...t,
-              is_liked: !t.is_liked,
-              likes_count: (t.likes_count || 0) + (t.is_liked ? -1 : 1),
-            }
-          : t,
-      ),
-    );
-
-    if (nextLiked) {
-      api.post("/v1/library/tracks", { track_id: trackId }).catch(() => {});
-    } else {
-      api.delete(`/v1/library/tracks/${trackId}`).catch(() => {});
-    }
-
-    eventBuffer.push({
-      event_type: "like",
-      track_id: trackId,
-    });
   };
 
   return (

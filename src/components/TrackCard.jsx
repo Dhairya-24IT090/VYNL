@@ -18,7 +18,8 @@ export const TrackCard = ({
 }) => {
   const { playTrack, addToQueue, currentTrack } = usePlayer();
   const { isAuthenticated } = useAuth();
-  const [isLiked, setIsLiked] = useState(Boolean(track.is_liked || track.saved));
+  const [isLiked, setIsLiked] = useState(Boolean(track.is_liked));
+  const [isSaved, setIsSaved] = useState(Boolean(track.saved));
   const [isPlaylistModalOpen, setIsPlaylistModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -67,13 +68,29 @@ export const TrackCard = ({
     try {
       const resolvedId = await ensureStoredTrackId(track);
       if (nextState) {
-        await api.post("/v1/library/tracks", { track_id: resolvedId });
+        await api.post("/v1/library/likes", { track_id: resolvedId });
       } else {
-        await api.delete(`/v1/library/tracks/${resolvedId}`);
-        if (onRemoveFromLibrary) onRemoveFromLibrary(resolvedId);
+        await api.delete(`/v1/library/likes/${resolvedId}`);
       }
     } catch {
       setIsLiked(!nextState);
+    }
+  };
+
+  const handleToggleSaved = async (e) => {
+    e?.stopPropagation();
+    if (!isAuthenticated) return;
+    const nextState = !isSaved;
+    setIsSaved(nextState);
+    try {
+      const resolvedId = await ensureStoredTrackId(track);
+      if (nextState) await api.post("/v1/library/tracks", { track_id: resolvedId });
+      else {
+        await api.delete(`/v1/library/tracks/${resolvedId}`);
+        onRemoveFromLibrary?.(resolvedId);
+      }
+    } catch {
+      setIsSaved(!nextState);
     }
   };
 
@@ -157,6 +174,17 @@ export const TrackCard = ({
               color={isLiked ? "#EF4444" : "#FFFFFF"}
             />
           </button>
+
+          {isAuthenticated && (
+            <button
+              onClick={handleToggleSaved}
+              className="btn-glass"
+              aria-label={isSaved ? "Remove from Library" : "Add to Library"}
+              style={{ position: "absolute", top: 14, right: 14, zIndex: 10, padding: "6px 10px" }}
+            >
+              {isSaved ? "In Library" : "+ Library"}
+            </button>
+          )}
 
           {/* "New release" badge if applicable */}
           {isNewRelease && (
@@ -400,7 +428,7 @@ export const TrackCard = ({
               {isAuthenticated && (
                 <button
                   onClick={handleToggleLike}
-                  title={isLiked ? "Saved to Library" : "Save to Library"}
+                  title={isLiked ? "Unlike track" : "Like track"}
                   aria-label={isLiked ? "Unlike track" : "Like track"}
                   style={{
                     background: "transparent",
@@ -415,6 +443,16 @@ export const TrackCard = ({
                     fill={isLiked ? "#EF4444" : "none"}
                     color={isLiked ? "#EF4444" : "currentColor"}
                   />
+                </button>
+              )}
+              {isAuthenticated && (
+                <button
+                  onClick={handleToggleSaved}
+                  title={isSaved ? "Remove from Library" : "Add to Library"}
+                  aria-label={isSaved ? "Remove from Library" : "Add to Library"}
+                  style={{ background: "transparent", border: "none", color: "var(--color-text-secondary)", cursor: "pointer", padding: "4px" }}
+                >
+                  <Plus size={16} />
                 </button>
               )}
               <button

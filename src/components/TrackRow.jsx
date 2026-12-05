@@ -15,11 +15,13 @@ export const TrackRow = ({
   index = 0,
   onRemove,
   onRemoveFromLibrary,
+  onRemoveFromLikes,
   showRemove = false,
 }) => {
   const { playTrack, addToQueue, currentTrack } = usePlayer();
   const { isAuthenticated } = useAuth();
-  const [isLiked, setIsLiked] = useState(Boolean(track.is_liked || track.saved));
+  const [isLiked, setIsLiked] = useState(Boolean(track.is_liked));
+  const [isSaved, setIsSaved] = useState(Boolean(track.saved));
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isPlaylistModalOpen, setIsPlaylistModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -88,13 +90,31 @@ export const TrackRow = ({
     try {
       const resolvedId = await ensureStoredTrackId(track);
       if (nextState) {
-        await api.post("/v1/library/tracks", { track_id: resolvedId });
+        await api.post("/v1/library/likes", { track_id: resolvedId });
       } else {
-        await api.delete(`/v1/library/tracks/${resolvedId}`);
-        if (onRemoveFromLibrary) onRemoveFromLibrary(resolvedId);
+        await api.delete(`/v1/library/likes/${resolvedId}`);
+        onRemoveFromLikes?.(resolvedId);
       }
     } catch {
       setIsLiked(!nextState);
+    }
+  };
+
+  const handleToggleSaved = async (e) => {
+    e?.stopPropagation();
+    setIsMenuOpen(false);
+    if (!isAuthenticated) return;
+    const nextState = !isSaved;
+    setIsSaved(nextState);
+    try {
+      const resolvedId = await ensureStoredTrackId(track);
+      if (nextState) await api.post("/v1/library/tracks", { track_id: resolvedId });
+      else {
+        await api.delete(`/v1/library/tracks/${resolvedId}`);
+        onRemoveFromLibrary?.(resolvedId);
+      }
+    } catch {
+      setIsSaved(!nextState);
     }
   };
 
@@ -288,6 +308,16 @@ export const TrackRow = ({
                 >
                   <Plus size={15} /> Add to Queue
                 </button>
+
+                {isAuthenticated && (
+                  <button
+                    role="menuitem"
+                    onClick={handleToggleSaved}
+                    className="track-menu-action"
+                  >
+                    <Plus size={15} /> {isSaved ? "Remove from Library" : "Add to Library"}
+                  </button>
+                )}
 
                 {isAuthenticated && (
                   <button

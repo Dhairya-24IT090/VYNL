@@ -2,13 +2,13 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../services/apiClient";
 import { useAuth } from "../context/AuthContext";
-import { TrackCard } from "../components/TrackCard";
 import { TrackRow } from "../components/TrackRow";
-import { Heart, Compass } from "lucide-react";
+import { Heart, Compass, Library } from "lucide-react";
 
 export const LibraryPage = () => {
   const { isAuthenticated } = useAuth();
   const [tracks, setTracks] = useState([]);
+  const [likedTracks, setLikedTracks] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -17,23 +17,24 @@ export const LibraryPage = () => {
       return;
     }
     let isMounted = true;
-    api
-      .get("/v1/library/")
-      .then((data) => {
-        if (isMounted) setTracks(data.tracks || []);
-      })
+    api.get("/v1/library/")
+      .then((library) => { if (isMounted) setTracks(library.tracks || []); })
       .catch(() => {})
-      .finally(() => {
-        if (isMounted) setLoading(false);
-      });
+      .finally(() => { if (isMounted) setLoading(false); });
+    api.get("/v1/library/likes")
+      .then((likes) => { if (isMounted) setLikedTracks(likes.tracks || []); })
+      .catch(() => {});
 
     return () => {
       isMounted = false;
     };
   }, [isAuthenticated]);
 
-  const handleRemoveTrack = (trackId) => {
+  const handleRemoveSaved = (trackId) => {
     setTracks((prev) => prev.filter((t) => (t.track_id || t.id) !== trackId));
+  };
+  const handleRemoveLiked = (trackId) => {
+    setLikedTracks((prev) => prev.filter((t) => (t.track_id || t.id) !== trackId));
   };
 
   if (!isAuthenticated) {
@@ -43,7 +44,7 @@ export const LibraryPage = () => {
           Your Library
         </h2>
         <p style={{ color: "var(--color-text-secondary)", marginBottom: "20px" }}>
-          Sign in to view and manage your liked tracks.
+          Sign in to view your saved songs and liked tracks.
         </p>
         <Link to="/sign-in" className="btn-glass" style={{ textDecoration: "none" }}>
           Sign In
@@ -55,63 +56,38 @@ export const LibraryPage = () => {
   return (
     <div data-testid="page-library" style={{ display: "flex", flexDirection: "column", gap: "28px" }}>
       <header>
-        <h1
-          className="font-display"
-          style={{
-            fontSize: "28px",
-            color: "#FFFFFF",
-            marginBottom: "8px",
-            display: "flex",
-            alignItems: "center",
-            gap: "10px",
-          }}
-        >
-          <Heart size={26} fill="var(--color-accent)" /> Liked Tracks
-        </h1>
+        <h1 className="font-display" style={{ fontSize: "28px", color: "#FFFFFF" }}>Your Library</h1>
         <p style={{ color: "var(--color-text-secondary)", fontSize: "15px" }}>
-          {tracks.length} {tracks.length === 1 ? "track" : "tracks"} saved to your library.
+          Saved songs and tracks you like, kept separately
         </p>
       </header>
 
-      {loading ? (
-        <p style={{ color: "var(--color-text-tertiary)" }}>Loading library...</p>
-      ) : tracks.length === 0 ? (
-        <div className="glass-panel" style={{ padding: "40px", textAlign: "center" }}>
-          <p style={{ color: "var(--color-text-secondary)", marginBottom: "16px" }}>
-            You haven't saved any tracks yet.
-          </p>
-          <Link
-            to="/discover"
-            className="btn-glass"
-            style={{
-              textDecoration: "none",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "8px",
-            }}
-          >
-            <Compass size={15} /> Discover Music
-          </Link>
-        </div>
-      ) : (
-        <div
-          className="glass-panel"
-          style={{
-            borderRadius: "var(--radius-panel)",
-            backgroundColor: "rgba(255, 255, 255, 0.02)",
-            overflow: "hidden",
-            boxShadow: "var(--shadow-card)",
-          }}
-        >
-          {tracks.map((track, i) => (
-            <TrackRow
-              key={track.track_id || track.id}
-              track={{ ...track, saved: true, is_liked: true }}
-              index={i}
-              onRemoveFromLibrary={handleRemoveTrack}
-            />
-          ))}
-        </div>
+      {loading ? <p style={{ color: "var(--color-text-tertiary)" }}>Loading library...</p> : (
+        <>
+          <section aria-label="Library Songs">
+            <h2 style={{ color: "#FFFFFF", fontSize: "20px", marginBottom: "12px" }}><Library size={20} /> Library Songs</h2>
+            {tracks.length ? (
+              <div className="glass-panel" style={{ overflow: "hidden" }}>
+                {tracks.map((track, i) => (
+                  <TrackRow key={track.track_id || track.id} track={{ ...track, saved: true, is_liked: likedTracks.some((liked) => liked.track_id === track.track_id) }} index={i} onRemoveFromLibrary={handleRemoveSaved} onRemoveFromLikes={handleRemoveLiked} />
+                ))}
+              </div>
+            ) : <p style={{ color: "var(--color-text-secondary)" }}>No saved songs yet. Use Add to Library on a track.</p>}
+          </section>
+          <section aria-label="Liked Tracks">
+            <h2 style={{ color: "#FFFFFF", fontSize: "20px", marginBottom: "12px" }}><Heart size={20} /> Liked Tracks</h2>
+            {likedTracks.length ? (
+              <div className="glass-panel" style={{ overflow: "hidden" }}>
+                {likedTracks.map((track, i) => (
+                  <TrackRow key={track.track_id || track.id} track={{ ...track, is_liked: true, saved: tracks.some((saved) => saved.track_id === track.track_id) }} index={i} onRemoveFromLibrary={handleRemoveSaved} onRemoveFromLikes={handleRemoveLiked} />
+                ))}
+              </div>
+            ) : <p style={{ color: "var(--color-text-secondary)" }}>No liked tracks yet. Tap a heart to help shape recommendations.</p>}
+          </section>
+          {!tracks.length && !likedTracks.length && (
+            <Link to="/discover" className="btn-glass" style={{ textDecoration: "none", alignSelf: "flex-start" }}><Compass size={15} /> Discover Music</Link>
+          )}
+        </>
       )}
     </div>
   );
