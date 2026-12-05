@@ -165,7 +165,7 @@ export const TrackRow = ({
         role="button"
         tabIndex={0}
         onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
+          if (e.key === "Enter") {
             e.preventDefault();
             handlePlay();
           }

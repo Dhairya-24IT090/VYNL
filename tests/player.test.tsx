@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, act } from '@testing-library/react'
+import { render, screen, act, fireEvent, waitFor } from '@testing-library/react'
 import { PlayerProvider, usePlayer } from '../src/context/PlayerContext'
 import type { Track } from '../src/types'
 
@@ -56,6 +56,26 @@ describe('Task 4 [F3-18]: Audio Player with seamless link refresh', () => {
 
     expect(screen.getByTestId('current-track-title')).toHaveTextContent('Epic Symphony in A Minor')
     expect(screen.getByTestId('current-track-url')).toHaveTextContent('initial_expiring_soon')
+  })
+
+  it('toggles playback with Space and leaves inputs alone', async () => {
+    render(
+      <PlayerProvider>
+        <TestPlayerHarness />
+        <input data-testid="text-input" />
+      </PlayerProvider>
+    )
+
+    act(() => {
+      screen.getByTestId('play-btn').click()
+    })
+    await waitFor(() => expect(screen.getByTestId('playback-status')).toHaveTextContent('Playing'))
+
+    fireEvent.keyDown(window, { code: 'Space' })
+    expect(screen.getByTestId('playback-status')).toHaveTextContent('Paused')
+
+    fireEvent.keyDown(screen.getByTestId('text-input'), { code: 'Space', bubbles: true })
+    expect(screen.getByTestId('playback-status')).toHaveTextContent('Paused')
   })
 
   it('refreshes expired presigned URL seamlessly so track keeps playing', async () => {

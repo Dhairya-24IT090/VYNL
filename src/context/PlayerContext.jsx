@@ -27,6 +27,7 @@ export const PlayerProvider = ({ children }) => {
   const audioRef = useRef(null);
   const playbackRequestRef = useRef(0);
   const autoplayRef = useRef(true);
+  const lastVolumeRef = useRef(0.8);
 
   const toggleAutoplay = () => {
     autoplayRef.current = !autoplayRef.current;
@@ -229,6 +230,7 @@ export const PlayerProvider = ({ children }) => {
 
   const setVolume = (level) => {
     const clamped = Math.max(0, Math.min(1, level));
+    if (clamped > 0) lastVolumeRef.current = clamped;
     setVolumeState(clamped);
     if (audioRef.current) {
       audioRef.current.volume = clamped;
@@ -252,6 +254,43 @@ export const PlayerProvider = ({ children }) => {
       playTrack(queue[currentIndex - 1]);
     }
   };
+
+  // Global playback shortcuts; ignored while typing so forms keep working.
+  useEffect(() => {
+    const handleShortcut = (e) => {
+      const el = e.target;
+      if (e.defaultPrevented || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (el?.tagName === "INPUT" || el?.tagName === "TEXTAREA" || el?.tagName === "SELECT" || el?.isContentEditable) return;
+
+      switch (e.code) {
+        case "Space":
+          e.preventDefault();
+          togglePlay();
+          break;
+        case "ArrowRight":
+        case "ArrowLeft":
+          e.preventDefault();
+          seek(Math.max(0, (audioRef.current?.currentTime || 0) + (e.code === "ArrowRight" ? 5 : -5)));
+          break;
+        case "ArrowUp":
+        case "ArrowDown":
+          e.preventDefault();
+          setVolume(volume + (e.code === "ArrowUp" ? 0.05 : -0.05));
+          break;
+        case "KeyM":
+          setVolume(volume > 0 ? 0 : lastVolumeRef.current);
+          break;
+        case "KeyN":
+          nextTrack();
+          break;
+        case "KeyP":
+          prevTrack();
+          break;
+      }
+    };
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
+  }, [isPlaying, currentTrack, queue, volume]);
 
   const addToQueue = (track) => {
     setQueue((prev) => [...prev, track]);
