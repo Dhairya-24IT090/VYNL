@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Play, Heart, MoreHorizontal, Plus, Radio, ListPlus, Trash2, Loader2 } from "lucide-react";
+import { Play, Heart, MoreHorizontal, Plus, Minus, Radio, ListPlus, Trash2, Loader2 } from "lucide-react";
 import { usePlayer } from "../context/PlayerContext";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../services/apiClient";
@@ -315,7 +315,7 @@ export const TrackRow = ({
                     onClick={handleToggleSaved}
                     className="track-menu-action"
                   >
-                    <Plus size={15} /> {isSaved ? "Remove from Library" : "Add to Library"}
+                    {isSaved ? <Minus size={15} /> : <Plus size={15} />} {isSaved ? "Remove from Library" : "Add to Library"}
                   </button>
                 )}
 
