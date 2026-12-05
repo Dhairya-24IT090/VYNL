@@ -67,7 +67,7 @@ export const LibraryPage = () => {
           <section aria-label="Library Songs">
             <h2 style={{ color: "#FFFFFF", fontSize: "20px", marginBottom: "12px" }}><Library size={20} /> Library Songs</h2>
             {tracks.length ? (
-              <div className="glass-panel" style={{ overflow: "hidden" }}>
+              <div className="glass-panel" style={{ overflow: "visible" }}>
                 {tracks.map((track, i) => (
                   <TrackRow key={track.track_id || track.id} track={{ ...track, saved: true, is_liked: likedTracks.some((liked) => liked.track_id === track.track_id) }} index={i} onRemoveFromLibrary={handleRemoveSaved} onRemoveFromLikes={handleRemoveLiked} />
                 ))}
@@ -77,7 +77,7 @@ export const LibraryPage = () => {
           <section aria-label="Liked Tracks">
             <h2 style={{ color: "#FFFFFF", fontSize: "20px", marginBottom: "12px" }}><Heart size={20} /> Liked Tracks</h2>
             {likedTracks.length ? (
-              <div className="glass-panel" style={{ overflow: "hidden" }}>
+              <div className="glass-panel" style={{ overflow: "visible" }}>
                 {likedTracks.map((track, i) => (
                   <TrackRow key={track.track_id || track.id} track={{ ...track, is_liked: true, saved: tracks.some((saved) => saved.track_id === track.track_id) }} index={i} onRemoveFromLibrary={handleRemoveSaved} onRemoveFromLikes={handleRemoveLiked} />
                 ))}

@@ -22,16 +22,28 @@ export const PlayerProvider = ({ children }) => {
   const [duration, setDuration] = useState(0);
   const [volume, setVolumeState] = useState(0.8);
   const [queue, setQueue] = useState([]);
+  const [autoplayEnabled, setAutoplayEnabled] = useState(true);
 
   const audioRef = useRef(null);
+  const playbackRequestRef = useRef(0);
+  const autoplayRef = useRef(true);
+
+  const toggleAutoplay = () => {
+    autoplayRef.current = !autoplayRef.current;
+    setAutoplayEnabled(autoplayRef.current);
+    if (!autoplayRef.current) playbackRequestRef.current++;
+  };
 
   // Initialize or get persistent audio element
   useEffect(() => {
     if (!audioRef.current && typeof document !== "undefined") {
       const audio = document.createElement("audio");
       audio.preload = "metadata";
+      audio.volume = volume;
       audioRef.current = audio;
-
+    }
+    if (audioRef.current) {
+      const audio = audioRef.current;
       audio.ontimeupdate = () => {
         setProgress(audio.currentTime);
       };
@@ -50,7 +62,13 @@ export const PlayerProvider = ({ children }) => {
             action: "full_play",
           }).catch(() => {});
         }
-        nextTrack();
+        setIsPlaying(false);
+        const index = queue.findIndex((track) => (track.id || track.track_id) === currentTrack?.id);
+        if (index >= 0 && index < queue.length - 1) {
+          playTrack(queue[index + 1]);
+        } else if (autoplayRef.current && currentTrack) {
+          playTrendingTrack(currentTrack.id);
+        }
       };
 
       // Handle presigned audio URL expiration automatically
@@ -98,6 +116,7 @@ export const PlayerProvider = ({ children }) => {
   };
 
   const playTrack = async (track, newQueue) => {
+    const request = ++playbackRequestRef.current;
     let resolvedTrack = {
       ...track,
       id: track.id || track.track_id,
@@ -111,6 +130,7 @@ export const PlayerProvider = ({ children }) => {
       }
     }
 
+    if (request !== playbackRequestRef.current) return;
     setCurrentTrack(resolvedTrack);
     if (resolvedTrack.id) {
       api.get(`/v1/library/likes/check/${resolvedTrack.id}`)
@@ -126,8 +146,7 @@ export const PlayerProvider = ({ children }) => {
     if (audioRef.current && resolvedTrack.audio_url) {
       audioRef.current.src = resolvedTrack.audio_url;
       audioRef.current.currentTime = 0;
-      audioRef.current.play().catch(() => {});
-      setIsPlaying(true);
+      audioRef.current.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
     }
 
     if (resolvedTrack.id) {
@@ -136,6 +155,30 @@ export const PlayerProvider = ({ children }) => {
         track_id: resolvedTrack.id,
         context: "player",
       });
+    }
+  };
+
+  const playTrendingTrack = async (finishedId) => {
+    const request = ++playbackRequestRef.current;
+    try {
+      const result = await api.get("/v1/recommendations/trending?limit=18", { skipAuth: true });
+      const candidates = (Array.isArray(result?.trending) ? result.trending : [])
+        .filter((track) => track && (track.id || track.track_id) &&
+          (track.id || track.track_id) !== finishedId);
+      // Try every candidate once, starting at a random position, if links are unavailable.
+      const start = Math.floor(Math.random() * candidates.length);
+      for (let i = 0; i < candidates.length; i++) {
+        if (request !== playbackRequestRef.current || !autoplayRef.current) return;
+        const track = candidates[(start + i) % candidates.length];
+        const audioUrl = await ensureTrackAudioUrl(track);
+        if (request !== playbackRequestRef.current || !autoplayRef.current) return;
+        if (audioUrl) {
+          await playTrack({ ...track, audio_url: audioUrl });
+          return;
+        }
+      }
+    } catch {
+      // No autoplay candidate available; leave the finished track stopped.
     }
   };
 
@@ -164,12 +207,12 @@ export const PlayerProvider = ({ children }) => {
     if (!audioRef.current || !currentTrack) return;
 
     if (isPlaying) {
+      playbackRequestRef.current++;
       audioRef.current.pause();
       setIsPlaying(false);
       eventBuffer.push({ event_type: "pause", track_id: currentTrack.id });
     } else {
-      audioRef.current.play().catch(() => {});
-      setIsPlaying(true);
+      audioRef.current.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
       eventBuffer.push({ event_type: "play", track_id: currentTrack.id });
     }
   };
@@ -250,6 +293,8 @@ export const PlayerProvider = ({ children }) => {
         duration,
         volume,
         queue,
+        autoplayEnabled,
+        toggleAutoplay,
         playTrack,
         playPlaylist,
         togglePlay,

@@ -1,10 +1,11 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { useState } from 'react'
-import { render, screen, act } from '@testing-library/react'
+import { render, screen, act, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { NowPlayingBar } from '../src/components/NowPlayingBar'
 import { PlayerProvider, usePlayer } from '../src/context/PlayerContext'
 import type { Track } from '../src/types'
+import indexCss from '../src/index.css?raw'
 
 const TestEnrichmentHarness = () => {
   const { playTrack } = usePlayer()
@@ -113,6 +114,70 @@ const ControlledLyricsHarness = () => {
     </div>
   )
 }
+
+const VolumeHarness = () => {
+  const { volume, autoplayEnabled, setVolume } = usePlayer()
+  return (
+    <>
+      <NowPlayingBar />
+      <span data-testid="current-volume">{volume}</span>
+      <span data-testid="autoplay-enabled">{String(autoplayEnabled)}</span>
+      <button onClick={() => setVolume(0.35)}>Set volume elsewhere</button>
+    </>
+  )
+}
+
+describe('Now-playing volume and autoplay controls', () => {
+  const originalInnerWidth = window.innerWidth
+
+  afterEach(() => {
+    Object.defineProperty(window, 'innerWidth', {
+      writable: true,
+      configurable: true,
+      value: originalInnerWidth,
+    })
+  })
+
+  it.each([1440, 390])('controls shared volume and autoplay at %ipx', (width) => {
+    Object.defineProperty(window, 'innerWidth', {
+      writable: true,
+      configurable: true,
+      value: width,
+    })
+    render(<PlayerProvider><VolumeHarness /></PlayerProvider>)
+
+    const options = screen.getByRole('button', { name: 'Player Options & Volume' })
+    expect(options).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(options)
+    expect(options).toHaveAttribute('aria-expanded', 'true')
+    const slider = screen.getByRole('slider', { name: 'Volume Slider' })
+    expect(slider).toHaveValue('0.8')
+    fireEvent.change(slider, { target: { value: '0.25' } })
+    expect(screen.getByTestId('current-volume')).toHaveTextContent('0.25')
+    fireEvent.click(screen.getByRole('button', { name: 'Mute' }))
+    expect(slider).toHaveValue('0')
+    fireEvent.click(screen.getByRole('button', { name: 'Unmute' }))
+    expect(slider).toHaveValue('0.8')
+    fireEvent.click(screen.getByRole('button', { name: 'Set volume elsewhere' }))
+    expect(slider).toHaveValue('0.35')
+
+    const autoplay = screen.getByRole('button', { name: 'Autoplay' })
+    const initial = screen.getByTestId('autoplay-enabled').textContent
+    expect(autoplay).toHaveAttribute('aria-pressed', initial)
+    fireEvent.click(autoplay)
+    expect(screen.getByTestId('autoplay-enabled')).not.toHaveTextContent(initial!)
+    expect(autoplay).toHaveAttribute('aria-pressed', String(initial !== 'true'))
+
+    fireEvent.mouseDown(document.body)
+    expect(screen.queryByRole('slider', { name: 'Volume Slider' })).not.toBeInTheDocument()
+    expect(options).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('keeps compact volume accessible when the top cradle is hidden', () => {
+    expect(indexCss).toMatch(/\.now-playing-root:not\(\.is-mobile-expanded\) \.player-top-notch-cradle,[\s\S]*?display: none/)
+    expect(indexCss).toMatch(/\.now-playing-root:not\(\.is-mobile-expanded\) \.player-compact-options-btn\s*\{\s*display: flex/)
+  })
+})
 
 describe('Mobile & compact viewport lyrics lifecycle', () => {
   const originalInnerWidth = window.innerWidth

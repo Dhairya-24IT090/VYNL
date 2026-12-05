@@ -616,14 +616,9 @@ export const PlaylistDetailPage = () => {
         </div>
       ) : (
         <div
-          className="glass-panel playlist-listening-surface"
+          className="glass-panel playlist-listening-surface track-list-surface"
           style={{
             padding: "20px 24px",
-            borderRadius: "var(--radius-panel)",
-            background: "rgba(255, 255, 255, 0.04)",
-            border: "1px solid var(--border-glass)",
-            backdropFilter: "blur(var(--blur-glass))",
-            WebkitBackdropFilter: "blur(var(--blur-glass))",
           }}
         >
           <div style={{ display: "flex", flexDirection: "column" }}>
@@ -748,11 +743,6 @@ export const PlaylistDetailPage = () => {
           display: "flex",
           flexDirection: "column",
           gap: "16px",
-          borderRadius: "var(--radius-panel)",
-          backgroundColor: "rgba(255, 255, 255, 0.04)",
-          border: "1px solid var(--border-glass)",
-          backdropFilter: "blur(var(--blur-glass))",
-          WebkitBackdropFilter: "blur(var(--blur-glass))",
         }}
       >
         <div

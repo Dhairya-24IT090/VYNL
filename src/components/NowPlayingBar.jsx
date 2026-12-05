@@ -49,6 +49,8 @@ export const NowPlayingBar = ({
     togglePlay,
     seek,
     setVolume,
+    autoplayEnabled,
+    toggleAutoplay,
     nextTrack,
     prevTrack,
     toggleLike,
@@ -84,6 +86,7 @@ export const NowPlayingBar = ({
   );
 
   const optionsRef = useRef(null);
+  const compactOptionsRef = useRef(null);
   const lyricsContainerRef = useRef(null);
   const activeLineRef = useRef(null);
   const scrollResumeTimerRef = useRef(null);
@@ -236,7 +239,7 @@ export const NowPlayingBar = ({
       }
     };
     const handleClickOutside = (e) => {
-      if (optionsRef.current && !optionsRef.current.contains(e.target)) {
+      if (!optionsRef.current?.contains(e.target) && !compactOptionsRef.current?.contains(e.target)) {
         setIsOptionsOpen(false);
       }
     };
@@ -271,8 +274,8 @@ export const NowPlayingBar = ({
   const renderVolumePopover = (positionStyle) =>
     isOptionsOpen ? (
       <div
-        role="menu"
-        aria-label="Playback controls and volume"
+        role="group"
+        aria-label="Playback options"
         className="glass-panel"
         style={{
           position: "absolute",
@@ -317,6 +320,23 @@ export const NowPlayingBar = ({
             style={{ flex: 1, accentColor: "#FFFFFF", cursor: "pointer" }}
           />
         </div>
+        <button
+          type="button"
+          onClick={toggleAutoplay}
+          aria-pressed={!!autoplayEnabled}
+          aria-label="Autoplay"
+          style={{
+            background: "transparent",
+            border: "none",
+            color: "#FFFFFF",
+            cursor: "pointer",
+            textAlign: "left",
+            padding: "4px",
+            fontSize: "13px",
+          }}
+        >
+          Autoplay: {autoplayEnabled ? "On" : "Off"}
+        </button>
       </div>
     ) : null;
 
@@ -341,7 +361,7 @@ export const NowPlayingBar = ({
       )}
 
       {/* 1. Desktop & Mobile Expanded: Notched Cutout Top Action Cradle (when lyrics closed) */}
-      {!showInlineLyrics && (
+      {!showInlineLyrics && (!isCompactViewport || isMobileExpanded) && (
         <div className="player-top-notch-cradle">
           <div className="player-notch-btn-cluster">
             <button
@@ -709,6 +729,22 @@ export const NowPlayingBar = ({
           >
             <Mic2 size={20} />
           </button>
+
+          {isCompactViewport && !isMobileExpanded && (
+            <div ref={compactOptionsRef} style={{ position: "relative" }}>
+              <button
+                type="button"
+                onClick={() => setIsOptionsOpen((prev) => !prev)}
+                aria-label="Player Options & Volume"
+                aria-haspopup="true"
+                aria-expanded={isOptionsOpen}
+                className="btn-circle player-aux-btn player-compact-options-btn"
+              >
+                <MoreHorizontal size={18} />
+              </button>
+              {renderVolumePopover({ bottom: "44px" })}
+            </div>
+          )}
         </div>
       </div>
 

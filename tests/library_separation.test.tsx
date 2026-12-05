@@ -10,6 +10,21 @@ vi.mock('../src/context/PlayerContext', () => ({ usePlayer: () => ({ currentTrac
 vi.mock('../src/services/apiClient', () => ({ api: { get: vi.fn(), post: vi.fn(), delete: vi.fn() } }));
 
 describe('separate liked tracks and library songs', () => {
+  it('opens the liked track options above the list and keeps library and playlist actions separate', async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.get).mockImplementation((url: string) => Promise.resolve(url === '/v1/library/likes' ? {
+      tracks: [{ track_id: 'liked-1', title: 'Liked Song', artist: 'Artist' }],
+    } : { tracks: [] }));
+    render(<MemoryRouter><LibraryPage /></MemoryRouter>);
+    const liked = await screen.findByRole('region', { name: 'Liked Tracks' });
+    const options = await within(liked).findByRole('button', { name: 'Track options menu' });
+    expect(options.closest('.glass-panel')).toHaveStyle({ overflow: 'visible' });
+    await user.click(options);
+    expect(within(liked).getByRole('menu', { name: 'Track actions' })).toBeInTheDocument();
+    expect(within(liked).getByRole('menuitem', { name: 'Add to Library' })).toBeInTheDocument();
+    expect(within(liked).getByRole('menuitem', { name: 'Add to Playlist' })).toBeInTheDocument();
+  });
+
   it('keeps an existing saved song unliked and liking it does not remove it from the library', async () => {
     const user = userEvent.setup();
     vi.mocked(api.get).mockImplementation((url: string) => Promise.resolve(url === '/v1/library/' ? {

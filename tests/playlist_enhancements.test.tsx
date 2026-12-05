@@ -6,6 +6,7 @@ import { AddToPlaylistModal } from '../src/components/AddToPlaylistModal';
 import { PlaylistDetailPage } from '../src/pages/PlaylistDetailPage';
 import { PlayerProvider, usePlayer } from '../src/context/PlayerContext';
 import { api } from '../src/services/apiClient';
+import indexCss from '../src/index.css?raw';
 
 function PlayingTrack() {
   const { currentTrack } = usePlayer();
@@ -20,6 +21,13 @@ vi.mock('../src/services/apiClient', () => ({
     delete: vi.fn(),
   },
 }));
+
+describe('Playlist layout beside the docked player', () => {
+  it('constrains long titles to the space before the remove button', () => {
+    expect(indexCss).toMatch(/\.playlist-listening-page \.track-row-text\s*\{[^}]*min-width:\s*0/);
+    expect(indexCss).toMatch(/\.playlist-listening-page \.track-row > div:last-child\s*\{[^}]*flex-shrink:\s*0/);
+  });
+});
 
 describe('Playlist Enhancements: Swoosh & 5-Song Sliding Window', () => {
   beforeEach(() => {

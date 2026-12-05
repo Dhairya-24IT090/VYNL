@@ -956,6 +956,10 @@ html, body {
     height: 38px;
     border-radius: 50%;
   }
+
+  .now-playing-root:not(.is-mobile-expanded) .player-compact-options-btn {
+    display: flex;
+  }
 }
 
 /* 3. Mobile (< 768px): Compact Mini-Player Docked Above Bottom Nav */
@@ -1057,6 +1061,12 @@ html, body {
 
   .now-playing-root:not(.is-mobile-expanded) .player-aux-btn {
     display: none;
+  }
+
+  .now-playing-root:not(.is-mobile-expanded) .player-compact-options-btn {
+    display: flex;
+    width: 38px;
+    height: 38px;
   }
 
   .now-playing-root:not(.is-mobile-expanded) .player-lyrics-toggle-btn {
@@ -1258,6 +1268,7 @@ html, body {
 
 .app-main-content {
   flex: 1;
+  min-width: 0;
   padding: 32px 24px 140px 24px;
   width: 100%;
   max-width: 1600px;
@@ -1929,8 +1940,45 @@ html, body {
   gap: 12px !important;
 }
 
+.playlist-listening-page .track-row-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.playlist-listening-page .track-row > div:last-child {
+  flex-shrink: 0;
+}
+
 .playlist-listening-page .track-row-title {
   font-size: 16px;
+}
+
+@media (min-width: 1280px) {
+  .playlist-listening-page .playlist-detail-header {
+    align-items: flex-start;
+  }
+
+  .playlist-listening-page .playlist-detail-cover {
+    width: 88px;
+    height: 88px;
+  }
+
+  .playlist-listening-page .playlist-detail-identity {
+    flex-basis: 100%;
+  }
+
+  .playlist-listening-page .track-list-surface {
+    padding: 8px 16px !important;
+  }
+
+  .playlist-listening-page .track-row {
+    height: 76px;
+  }
+
+  .playlist-listening-page .track-row-artwork {
+    width: 48px !important;
+    height: 48px !important;
+  }
 }
 
 .playlist-listening-page [data-testid^="sliding-window-item-"] {
