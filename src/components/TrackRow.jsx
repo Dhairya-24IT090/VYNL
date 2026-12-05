@@ -158,6 +158,10 @@ export const TrackRow = ({
       <div
         className={`track-row ${isCurrent ? "is-active" : ""}`}
         onClick={handlePlay}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          setIsMenuOpen(true);
+        }}
         role="button"
         tabIndex={0}
         onKeyDown={(e) => {

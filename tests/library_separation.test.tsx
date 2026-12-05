@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within, waitFor } from '@testing-library/react';
+import { render, screen, within, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { LibraryPage } from '../src/pages/LibraryPage';
@@ -34,6 +34,18 @@ describe('separate liked tracks and library songs', () => {
     expect(playPlaylist).toHaveBeenCalledWith(tracks);
     await user.click(within(saved).getByRole('button', { name: 'Shuffle' }));
     expect(playPlaylist).toHaveBeenCalledWith(tracks, { shuffle: true });
+  });
+
+  it('opens the track menu on right click', async () => {
+    vi.mocked(api.get).mockImplementation((url: string) => Promise.resolve(url === '/v1/library/' ? {
+      tracks: [{ track_id: 'saved-1', title: 'Saved Song', artist: 'Artist' }],
+    } : { tracks: [] }));
+
+    render(<MemoryRouter><LibraryPage /></MemoryRouter>);
+    const saved = await screen.findByRole('region', { name: 'Library Songs' });
+    const row = within(saved).getByTestId('track-row-saved-1');
+    fireEvent.contextMenu(row);
+    expect(within(saved).getByRole('menu', { name: 'Track actions' })).toBeInTheDocument();
   });
 
   it('opens the liked track options above the list and keeps library and playlist actions separate', async () => {
