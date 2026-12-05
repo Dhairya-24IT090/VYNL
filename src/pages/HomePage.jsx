@@ -75,9 +75,6 @@ export const HomePage = () => {
             ? `Welcome, ${user.username}`
             : "Welcome to VYNL"}
         </h1>
-        <p style={{ color: "var(--color-text-secondary)", fontSize: "15px" }}>
-          Adaptive algorithmic streams curated for your acoustic taste profile.
-        </p>
       </header>
 
       {/* 2. Onboarding Prompt Banner (If Needed) */}
