@@ -43,10 +43,17 @@ export const HomePage = () => {
     };
   }, [isAuthenticated]);
 
-  // Determine top 3 tracks for fanned shelf (prefer Trending or For You)
-  const fannedSource = trending.length >= 3 ? trending : forYou.length >= 3 ? forYou : [];
-  const fannedTracks = fannedSource.slice(0, 3);
-  const remainingTrending = trending.slice(fannedSource === trending ? 3 : 0);
+  // Pick 3 random tracks for the fanned shelf (prefer Trending, else For You)
+  const fannedTracks = React.useMemo(() => {
+    const pool = [...(trending.length >= 3 ? trending : forYou)];
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    return pool.slice(0, 3);
+  }, [trending, forYou]);
+  const fannedIds = fannedTracks.map((track) => track.track_id || track.id);
+  const remainingTrending = trending.filter((track) => !fannedIds.includes(track.track_id || track.id));
 
   return (
     <div
