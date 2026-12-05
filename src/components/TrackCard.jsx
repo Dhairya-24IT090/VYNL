@@ -170,7 +170,7 @@ export const TrackCard = ({
           >
             <Heart
               size={15}
-              fill={isLiked ? "#EF4444" : "rgba(255, 255, 255, 0.8)"}
+              fill={isLiked ? "#EF4444" : "none"}
               color={isLiked ? "#EF4444" : "#FFFFFF"}
             />
           </button>

@@ -476,6 +476,19 @@ html, body {
   }
 }
 
+/* Overlay controls need a dark surface to stay legible on bright artwork */
+.fanned-card .notch-cradle-btn,
+.fanned-card .btn-glass {
+  background: rgba(15, 15, 18, 0.65);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.fanned-card .notch-cradle-btn:hover,
+.fanned-card .btn-glass:hover {
+  background: rgba(30, 30, 38, 0.8);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
 /* Bottom Glass Scrim on Cards */
 .fanned-card-scrim {
   position: absolute;
