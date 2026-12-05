@@ -180,7 +180,7 @@ export const TrackCard = ({
               onClick={handleToggleSaved}
               className="btn-glass"
               aria-label={isSaved ? "Remove from Library" : "Add to Library"}
-              style={{ position: "absolute", top: 14, right: 14, zIndex: 10, padding: "6px 10px" }}
+              style={{ position: "absolute", right: 14, zIndex: 10, padding: "6px 10px" }}
             >
               {isSaved ? "In Library" : "+ Library"}
             </button>

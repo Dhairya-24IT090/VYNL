@@ -442,6 +442,10 @@ html, body {
   flex-shrink: 0;
 }
 
+.fanned-card .btn-glass {
+  top: 14px;
+}
+
 /* Desktop fanned rotations */
 @media (min-width: 768px) {
   .fanned-card-left {
@@ -460,11 +464,45 @@ html, body {
     margin-left: -40px;
   }
 
+  /* Cancel each card's tilt on the overlay controls, then offset them so hearts and pills line up across the fan */
+  .fanned-card-left { --fan-counter: 10.5deg; }
+  .fanned-card-mid { --fan-counter: -4.31deg; }
+  .fanned-card-right { --fan-counter: -4.5deg; }
+
+  .fanned-card .notch-cradle-btn {
+    transform: translateX(-50%) rotate(var(--fan-counter));
+  }
+
+  .fanned-card .btn-glass {
+    transform: rotate(var(--fan-counter));
+  }
+
+  .fanned-card-left .notch-cradle-btn { top: -2px; }
+  .fanned-card-right .notch-cradle-btn { top: -4px; }
+
+  .fanned-card-left .btn-glass { top: 25px; }
+  .fanned-card-right .btn-glass { top: 4px; }
+
   @media (hover: hover) {
     .fanned-card:hover {
       z-index: 10;
       transform: translateY(-8px) scale(1.03) !important;
       box-shadow: 0 24px 48px rgba(0, 0, 0, 0.6);
+    }
+
+    .fanned-card .notch-cradle-btn:hover {
+      transform: translateX(-50%) rotate(var(--fan-counter)) scale(1.05);
+    }
+
+    /* Hover drops the fan tilt, so keep each card's rotation to match its controls */
+    .fanned-card-left:hover {
+      transform: rotate(-10.5deg) translateY(-8px) scale(1.03) !important;
+    }
+    .fanned-card-mid:hover {
+      transform: rotate(4.31deg) translateY(-8px) scale(1.03) !important;
+    }
+    .fanned-card-right:hover {
+      transform: rotate(4.5deg) translateY(-8px) scale(1.03) !important;
     }
   }
 }
