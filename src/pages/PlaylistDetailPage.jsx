@@ -236,8 +236,8 @@ export const PlaylistDetailPage = () => {
   };
 
   // Audio Playback Handlers
-  const handlePlayTrack = async (track, idx = 0) => {
-    if (playlist?.tracks && playlist.tracks.length > 0) {
+  const handlePlayTrack = async (track, idx) => {
+    if (idx !== undefined && playlist?.tracks?.length > 0) {
       await playPlaylist(playlist.tracks, { shuffle: false, startIndex: idx });
       return;
     }

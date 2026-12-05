@@ -1,11 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, act } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AddToPlaylistModal } from '../src/components/AddToPlaylistModal';
 import { PlaylistDetailPage } from '../src/pages/PlaylistDetailPage';
-import { PlayerProvider } from '../src/context/PlayerContext';
+import { PlayerProvider, usePlayer } from '../src/context/PlayerContext';
 import { api } from '../src/services/apiClient';
+
+function PlayingTrack() {
+  const { currentTrack } = usePlayer();
+  return <div data-testid="playing-track">{currentTrack?.title}</div>;
+}
 
 vi.mock('../src/services/apiClient', () => ({
   api: {
@@ -112,6 +117,35 @@ describe('Playlist Enhancements: Swoosh & 5-Song Sliding Window', () => {
     // Click Add Songs button to open search panel
     await user.click(addSongsBtn);
     expect(screen.getByTestId('playlist-search-input')).toBeInTheDocument();
+  });
+
+  it('plays the chosen recommendation instead of the first playlist track', async () => {
+    const user = userEvent.setup();
+    (api.get as any).mockImplementation((url: string) => {
+      if (url.includes('/v1/playlists/pl-1')) return Promise.resolve({
+        playlist_id: 'pl-1', name: 'My Playlist',
+        tracks: [{ track_id: 't-1', title: 'Playlist Song', artist: 'Artist' }],
+      });
+      if (url.includes('/v1/recommendations/trending')) return Promise.resolve({
+        trending: [{ track_id: 'rec-1', title: 'Recommended Song', artist: 'Other Artist', audio_url: '/preview.mp3' }],
+      });
+      return Promise.resolve([]);
+    });
+
+    render(
+      <PlayerProvider>
+        <PlayingTrack />
+        <MemoryRouter initialEntries={['/playlists/pl-1']}>
+          <Routes>
+            <Route path="/playlists/:id" element={<PlaylistDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      </PlayerProvider>
+    );
+
+    const recommendation = await screen.findByTestId('sliding-window-item-0');
+    await user.click(within(recommendation).getByTitle('Preview track'));
+    expect(await screen.findByTestId('playing-track')).toHaveTextContent('Recommended Song');
   });
 
   it('PlaylistDetailPage: displays exactly 5 songs in bottom sliding window and auto-refills when added', async () => {
