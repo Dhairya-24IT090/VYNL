@@ -14,7 +14,10 @@ import {
   Loader2,
   Music,
   X,
+  Pencil,
 } from "lucide-react";
+import { PlaylistCover } from "../components/PlaylistCover";
+import { EditPlaylistModal } from "../components/EditPlaylistModal";
 
 export const PlaylistDetailPage = () => {
   const { id } = useParams();
@@ -22,6 +25,7 @@ export const PlaylistDetailPage = () => {
   const [playlist, setPlaylist] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
   // Add Songs Search Drawer State
   const [isAddSongsOpen, setIsAddSongsOpen] = useState(false);
@@ -325,33 +329,52 @@ export const PlaylistDetailPage = () => {
       </Link>
 
       {/* Playlist Header */}
-      <header
-        style={{
-          display: "flex",
-          alignItems: "flex-end",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          gap: "16px",
-        }}
-      >
-        <div>
-          <h1
-            className="font-display"
-            style={{
-              fontSize: "32px",
-              color: "#FFFFFF",
-              marginBottom: "8px",
-            }}
-          >
-            {playlist.name}
-          </h1>
-          <p style={{ color: "var(--color-text-tertiary)", fontSize: "14px" }}>
-            {tracks.length} {tracks.length === 1 ? "track" : "tracks"}
-          </p>
+      <header className="playlist-detail-header">
+        <div className="playlist-detail-identity">
+          <PlaylistCover
+            playlist={playlist}
+            className="playlist-detail-cover"
+            iconSize={40}
+          />
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <h1 className="font-display playlist-detail-title">
+              {playlist.name}
+            </h1>
+            {playlist.description ? (
+              <p
+                style={{
+                  color: "var(--color-text-secondary)",
+                  fontSize: "13px",
+                  marginBottom: "6px",
+                  wordBreak: "break-word",
+                }}
+              >
+                {playlist.description}
+              </p>
+            ) : null}
+            <p style={{ color: "var(--color-text-tertiary)", fontSize: "14px" }}>
+              {tracks.length} {tracks.length === 1 ? "track" : "tracks"}
+            </p>
+          </div>
         </div>
 
         {/* Action Controls */}
         <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+          <button
+            onClick={() => setIsEditModalOpen(true)}
+            data-testid="edit-playlist-btn"
+            className="btn-glass"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              padding: "10px 18px",
+            }}
+            title="Edit Playlist"
+          >
+            <Pencil size={15} /> Edit
+          </button>
+
           {tracks.length > 0 && (
             <>
               <button
@@ -933,6 +956,13 @@ export const PlaylistDetailPage = () => {
           )}
         </div>
       </section>
+
+      <EditPlaylistModal
+        playlist={playlist}
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        onUpdated={(updated) => setPlaylist(updated)}
+      />
     </div>
   );
 };

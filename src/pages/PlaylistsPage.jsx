@@ -3,7 +3,9 @@ import { Link } from "react-router-dom";
 import { api } from "../services/apiClient";
 import { useAuth } from "../context/AuthContext";
 import { usePlayer } from "../context/PlayerContext";
-import { ListMusic, Plus, Trash2, Play, Shuffle, Loader2 } from "lucide-react";
+import { ListMusic, Plus, Trash2, Play, Shuffle, Loader2, Pencil } from "lucide-react";
+import { PlaylistCover } from "../components/PlaylistCover";
+import { EditPlaylistModal } from "../components/EditPlaylistModal";
 
 export const PlaylistsPage = () => {
   const { isAuthenticated } = useAuth();
@@ -13,6 +15,7 @@ export const PlaylistsPage = () => {
   const [isCreating, setIsCreating] = useState(false);
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
+  const [editingPlaylist, setEditingPlaylist] = useState(null);
   const [error, setError] = useState(null);
 
   const fetchPlaylists = () => {
@@ -221,30 +224,23 @@ export const PlaylistsPage = () => {
           </button>
         </div>
       ) : (
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
-            gap: "16px",
-          }}
-        >
+        <div className="playlists-grid">
           {playlists.map((pl) => {
             const trackCount = pl.track_count || pl.tracks?.length || 0;
             return (
               <Link
                 key={pl.playlist_id}
                 to={`/playlists/${pl.playlist_id}`}
-                className="glass-card hover-lift"
+                data-testid={`playlist-card-${pl.playlist_id}`}
+                className="glass-card hover-lift playlist-card"
                 style={{
                   display: "flex",
                   flexDirection: "column",
-                  padding: "24px",
                   textDecoration: "none",
                   color: "#FFFFFF",
                   borderRadius: "var(--radius-card)",
                   transition: "all var(--duration-normal)",
                   justifyContent: "space-between",
-                  minHeight: "160px",
                   position: "relative",
                   background: "linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 100%)",
                   border: "1px solid var(--border-glass)",
@@ -253,15 +249,25 @@ export const PlaylistsPage = () => {
                   boxShadow: "var(--shadow-fan)",
                 }}
               >
-                <div>
+                <PlaylistCover
+                  playlist={pl}
+                  className="playlist-card-cover"
+                  iconSize={34}
+                />
+
+                <div style={{ minWidth: 0 }}>
                   <div
+                    className="playlist-card-title"
                     style={{
-                      fontSize: "20px",
+                      fontSize: "18px",
                       fontWeight: 600,
-                      marginBottom: "6px",
+                      marginBottom: "4px",
                       wordBreak: "break-word",
                       color: "#FFFFFF",
                       letterSpacing: "-0.01em",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
                     }}
                   >
                     {pl.name}
@@ -271,26 +277,19 @@ export const PlaylistsPage = () => {
                   </div>
                 </div>
 
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    marginTop: "20px",
-                    paddingTop: "14px",
-                    borderTop: "1px solid var(--color-border-subtle)",
-                  }}
-                >
-                  <div style={{ display: "flex", gap: "8px" }}>
+                <div className="playlist-card-actions">
+                  <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
                     {trackCount > 0 && (
                       <>
                         <button
                           onClick={(e) => handlePlayPlaylist(e, pl.playlist_id)}
                           title="Play all"
-                          className="btn-glass"
+                          aria-label={`Play ${pl.name}`}
+                          className="btn-glass playlist-card-action-pill"
                           style={{
                             borderRadius: "var(--radius-pill)",
-                            padding: "6px 14px",
+                            padding: "6px 12px",
+                            minHeight: "36px",
                             display: "flex",
                             alignItems: "center",
                             gap: "6px",
@@ -298,15 +297,18 @@ export const PlaylistsPage = () => {
                             fontWeight: 600,
                           }}
                         >
-                          <Play size={12} fill="currentColor" /> Play
+                          <Play size={12} fill="currentColor" />
+                          <span className="playlist-card-btn-label">Play</span>
                         </button>
                         <button
                           onClick={(e) => handleShufflePlaylist(e, pl.playlist_id)}
                           title="Shuffle playlist"
-                          className="btn-glass"
+                          aria-label={`Shuffle ${pl.name}`}
+                          className="btn-glass playlist-card-action-pill"
                           style={{
                             borderRadius: "var(--radius-pill)",
-                            padding: "6px 14px",
+                            padding: "6px 12px",
+                            minHeight: "36px",
                             display: "flex",
                             alignItems: "center",
                             gap: "6px",
@@ -314,30 +316,66 @@ export const PlaylistsPage = () => {
                             fontWeight: 600,
                           }}
                         >
-                          <Shuffle size={12} /> Shuffle
+                          <Shuffle size={12} />
+                          <span className="playlist-card-btn-label">Shuffle</span>
                         </button>
                       </>
                     )}
                   </div>
 
-                  <button
-                    onClick={(e) => handleDelete(e, pl.playlist_id)}
-                    title="Delete playlist"
-                    className="btn-circle"
-                    style={{
-                      width: "36px",
-                      height: "36px",
-                      color: "rgba(255, 255, 255, 0.6)",
-                    }}
-                  >
-                    <Trash2 size={16} />
-                  </button>
+                  <div style={{ display: "flex", alignItems: "center", gap: "6px", marginLeft: "auto" }}>
+                    <button
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setEditingPlaylist(pl);
+                      }}
+                      title="Edit playlist"
+                      aria-label={`Edit ${pl.name}`}
+                      data-testid={`edit-playlist-card-btn-${pl.playlist_id}`}
+                      className="btn-circle playlist-card-icon-btn"
+                      style={{
+                        width: "36px",
+                        height: "36px",
+                        color: "rgba(255, 255, 255, 0.8)",
+                      }}
+                    >
+                      <Pencil size={15} />
+                    </button>
+
+                    <button
+                      onClick={(e) => handleDelete(e, pl.playlist_id)}
+                      title="Delete playlist"
+                      aria-label={`Delete ${pl.name}`}
+                      className="btn-circle playlist-card-icon-btn"
+                      style={{
+                        width: "36px",
+                        height: "36px",
+                        color: "rgba(255, 255, 255, 0.6)",
+                      }}
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
                 </div>
               </Link>
             );
           })}
         </div>
       )}
+
+      <EditPlaylistModal
+        playlist={editingPlaylist}
+        isOpen={Boolean(editingPlaylist)}
+        onClose={() => setEditingPlaylist(null)}
+        onUpdated={(updated) => {
+          setPlaylists((prev) =>
+            prev.map((item) =>
+              item.playlist_id === updated.playlist_id ? updated : item
+            )
+          );
+        }}
+      />
     </div>
   );
 };

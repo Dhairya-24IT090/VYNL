@@ -11,6 +11,7 @@ vi.mock('../src/services/apiClient', () => ({
   api: {
     get: vi.fn(),
     post: vi.fn(),
+    patch: vi.fn(),
     delete: vi.fn(),
   },
 }));
@@ -176,6 +177,163 @@ describe('Playlist Enhancements: Swoosh & 5-Song Sliding Window', () => {
     await waitFor(() => {
       expect(screen.getByTestId('sliding-window-item-0')).toHaveTextContent('Rec 2');
       expect(screen.getByTestId('sliding-window-item-4')).toHaveTextContent('Rec 6');
+    });
+  });
+});
+
+
+describe('Playlist Cover Collage & Edit Metadata Modal', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('PlaylistDetailPage: renders 4-song collage when no cover_url and opens Edit modal to update metadata', async () => {
+    const user = userEvent.setup();
+    const fourTracks = [
+      { track_id: 't-1', title: 'Song 1', artist: 'A1', cover_url: 'https://img/1.jpg' },
+      { track_id: 't-2', title: 'Song 2', artist: 'A2', cover_url: 'https://img/2.jpg' },
+      { track_id: 't-3', title: 'Song 3', artist: 'A3', cover_url: 'https://img/3.jpg' },
+      { track_id: 't-4', title: 'Song 4', artist: 'A4', cover_url: 'https://img/4.jpg' },
+      { track_id: 't-5', title: 'Song 5', artist: 'A5', cover_url: 'https://img/5.jpg' },
+    ];
+
+    (api.get as any).mockImplementation((url: string) => {
+      if (url.includes('/v1/playlists/pl-1')) {
+        return Promise.resolve({
+          playlist_id: 'pl-1',
+          name: 'Dhairya ke gaane',
+          description: '',
+          cover_url: null,
+          tracks: fourTracks,
+        });
+      }
+      if (url.includes('/v1/recommendations/trending')) {
+        return Promise.resolve({ trending: [] });
+      }
+      return Promise.resolve([]);
+    });
+
+    (api.patch as any).mockResolvedValueOnce({
+      playlist_id: 'pl-1',
+      name: 'Midnight Drive',
+      description: 'Updated vibes',
+      cover_url: null,
+      tracks: fourTracks,
+    });
+
+    render(
+      <PlayerProvider>
+        <MemoryRouter initialEntries={['/playlists/pl-1']}>
+          <Routes>
+            <Route path="/playlists/:id" element={<PlaylistDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      </PlayerProvider>
+    );
+
+    expect(await screen.findByText('Dhairya ke gaane')).toBeInTheDocument();
+
+    // 4-song collage is rendered before the playlist name
+    expect(screen.getByTestId('playlist-collage-img-0')).toHaveAttribute('src', 'https://img/1.jpg');
+    expect(screen.getByTestId('playlist-collage-img-3')).toHaveAttribute('src', 'https://img/4.jpg');
+
+    // Open Edit modal
+    await user.click(screen.getByTestId('edit-playlist-btn'));
+    expect(screen.getByTestId('edit-playlist-dialog')).toBeInTheDocument();
+
+    const nameInput = screen.getByTestId('edit-playlist-name-input');
+    const descInput = screen.getByTestId('edit-playlist-desc-input');
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Midnight Drive');
+    await user.type(descInput, 'Updated vibes');
+
+    await user.click(screen.getByTestId('save-playlist-btn'));
+
+    expect(api.patch).toHaveBeenCalledWith(
+      '/v1/playlists/pl-1',
+      expect.objectContaining({
+        name: 'Midnight Drive',
+        description: 'Updated vibes',
+        cover_url: null,
+      })
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Midnight Drive')).toBeInTheDocument();
+      expect(screen.getByText('Updated vibes')).toBeInTheDocument();
+    });
+  });
+
+  it('PlaylistsPage: renders custom photo when cover_url exists and collage when missing, with edit button', async () => {
+    const user = userEvent.setup();
+    const { PlaylistsPage } = await import('../src/pages/PlaylistsPage');
+    const { AuthContext } = await import('../src/context/AuthContext');
+
+    (api.get as any).mockResolvedValueOnce({
+      playlists: [
+        {
+          playlist_id: 'pl-custom',
+          name: 'Custom Art List',
+          track_count: 1,
+          cover_url: 'https://img/custom.jpg',
+          tracks: [{ track_id: 't1', cover_url: 'https://img/1.jpg' }],
+        },
+        {
+          playlist_id: 'pl-collage',
+          name: 'Auto Collage List',
+          track_count: 4,
+          cover_url: null,
+          tracks: [
+            { track_id: 't1', cover_url: 'https://img/1.jpg' },
+            { track_id: 't2', cover_url: 'https://img/2.jpg' },
+            { track_id: 't3', cover_url: 'https://img/3.jpg' },
+            { track_id: 't4', cover_url: 'https://img/4.jpg' },
+          ],
+        },
+      ],
+    });
+
+    (api.patch as any).mockResolvedValueOnce({
+      playlist_id: 'pl-custom',
+      name: 'Renamed Custom List',
+      description: '',
+      cover_url: 'https://img/custom.jpg',
+      track_count: 1,
+      tracks: [{ track_id: 't1', cover_url: 'https://img/1.jpg' }],
+    });
+
+    render(
+      <AuthContext.Provider
+        value={{
+          user: { user_id: 'u1', username: 'Dhairya' },
+          isAuthenticated: true,
+          isLoading: false,
+          login: vi.fn(),
+          logout: vi.fn(),
+          checkSession: vi.fn(),
+        }}
+      >
+        <PlayerProvider>
+          <MemoryRouter>
+            <PlaylistsPage />
+          </MemoryRouter>
+        </PlayerProvider>
+      </AuthContext.Provider>
+    );
+
+    expect(await screen.findByText('Custom Art List')).toBeInTheDocument();
+    expect(screen.getByTestId('playlist-cover-custom')).toHaveAttribute('src', 'https://img/custom.jpg');
+    expect(screen.getByTestId('playlist-collage-img-0')).toHaveAttribute('src', 'https://img/1.jpg');
+    expect(screen.getByTestId('playlist-collage-img-3')).toHaveAttribute('src', 'https://img/4.jpg');
+
+    await user.click(screen.getByTestId('edit-playlist-card-btn-pl-custom'));
+    const nameInput = screen.getByTestId('edit-playlist-name-input');
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Renamed Custom List');
+    await user.click(screen.getByTestId('save-playlist-btn'));
+
+    await waitFor(() => {
+      expect(screen.getByText('Renamed Custom List')).toBeInTheDocument();
     });
   });
 });

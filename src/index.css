@@ -1779,3 +1779,121 @@ html, body {
     padding: 10px 12px;
   }
 }
+
+/* ==========================================================================
+   Playlists Gallery & Detail Responsive Layout (Mobile, Tablet/iPad, PC)
+   ========================================================================== */
+
+.playlists-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (min-width: 600px) and (max-width: 1023px) {
+  .playlists-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .playlists-grid {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 18px;
+  }
+}
+
+.playlist-card {
+  padding: 18px;
+  gap: 14px;
+}
+
+.playlist-card-cover {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 18px;
+}
+
+.playlist-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.playlist-detail-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.playlist-detail-identity {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+  flex: 1 1 280px;
+}
+
+.playlist-detail-cover {
+  width: 128px;
+  height: 128px;
+  border-radius: 22px;
+}
+
+.playlist-detail-title {
+  font-size: clamp(22px, 3vw, 32px);
+  color: #FFFFFF;
+  margin-bottom: 6px;
+  word-break: break-word;
+  line-height: 1.15;
+}
+
+@media (max-width: 767px) {
+  .playlist-card {
+    padding: 12px;
+    gap: 10px;
+    border-radius: 22px !important;
+  }
+
+  .playlist-card-cover {
+    border-radius: 14px;
+  }
+
+  .playlist-card-title {
+    font-size: 15px !important;
+  }
+
+  .playlist-card-btn-label {
+    display: none;
+  }
+
+  .playlist-card-action-pill {
+    padding: 6px 10px !important;
+    min-height: 34px !important;
+    min-width: 34px !important;
+  }
+
+  .playlist-card-icon-btn {
+    width: 34px !important;
+    height: 34px !important;
+  }
+
+  .playlist-detail-identity {
+    gap: 14px;
+    flex-basis: 100%;
+  }
+
+  .playlist-detail-cover {
+    width: 88px;
+    height: 88px;
+    border-radius: 16px;
+  }
+}
